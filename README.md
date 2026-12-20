@@ -35,7 +35,7 @@
 将本仓库克隆到 Antigravity 全局插件目录：
 
 ```bash
-git clone git@github.com:xuhao1/hajimi-gemini-theme.git ~/.gemini/config/plugins/hajimi-gemini-theme
+git clone git@github.com:xuhao1/gemini-chan-theme.git ~/.gemini/config/plugins/gemini-chan-theme
 ```
 
 随后在 Antigravity 客户端中：

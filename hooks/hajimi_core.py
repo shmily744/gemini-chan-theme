@@ -559,7 +559,7 @@ def render_live_col_svg(
         prefix_w = (approx_text_px(el["sym"], 10.2) + 12) if show_pt else 0
         txt_w = approx_text_px(txt, 11.0)
         pw = max(90, min(244, txt_w + prefix_w + 32))
-        pill_y = 804
+        pill_y = 776  # Raised neatly to chibi's face/shoulder level (below last chat text line, well above composer rim!)
         # side="right": pill starts at +40px right of chibi center; side="left": ends at -40px left of chibi center
         px = 40 if side == "right" else -(40 + pw)
         if side == "right":
