@@ -24,9 +24,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "personality": "sweet",          # sweet | tsundere | architect | zen
     "sound_enabled": True,
     "sound_volume": 0.42,
-    "quiet_hours": [23, 8],          # [start_hour, end_hour], null/[] to disable quiet hours
+    "sound_cooldown_seconds": 60,    # minimum gap between automatic ambient chimes
     "notify_enabled": True,
-    "notify_min_seconds": 15,
+    "notify_min_seconds": 45,
     "time_atmosphere": True,
     "time_override": "auto",         # auto | dawn | day | sunset | night | latenight
     "periodic_hud": True,
@@ -235,6 +235,7 @@ def default_state() -> dict[str, Any]:
         "last_tool_kind": "",
         "svg_slot": "a",
         "pomodoro_notified_bucket": 0,
+        "last_sound_ts": 0.0,
     }
 
 
@@ -380,31 +381,29 @@ def resolve_chat_webp(right_state: str, mode: str, cfg: dict[str, Any], el: dict
     return f"assets/states/chat-{right_state}-{mode}.webp"
 
 
-def is_quiet_now(cfg: dict[str, Any]) -> bool:
-    qh = cfg.get("quiet_hours")
-    if not isinstance(qh, list) or len(qh) != 2:
-        return False
-    try:
-        s_hr, e_hr = int(qh[0]), int(qh[1])
-    except Exception:
-        return False
-    hr = datetime.datetime.now().hour
-    if s_hr == e_hr:
-        return False
-    if s_hr > e_hr:
-        return hr >= s_hr or hr < e_hr
-    return s_hr <= hr < e_hr
-
-
-def play_sound(name: str, cfg: dict[str, Any], force: bool = False) -> bool:
+def play_sound(
+    name: str,
+    cfg: dict[str, Any],
+    force: bool = False,
+    st: dict[str, Any] | None = None,
+    bypass_cooldown: bool = False,
+) -> bool:
     if not force:
-        if not cfg.get("sound_enabled", True) or is_quiet_now(cfg):
+        if not cfg.get("sound_enabled", True):
             return False
+        if not bypass_cooldown and st is not None:
+            cooldown = max(0.0, float(cfg.get("sound_cooldown_seconds", 60) or 0))
+            now = time.time()
+            last_ts = float(st.get("last_sound_ts", 0.0) or 0.0)
+            if cooldown > 0 and (now - last_ts) < cooldown:
+                return False
     wav = os.path.join(SOUNDS_DIR, f"{name}.wav")
     if not os.path.isfile(wav):
         return False
     vol = max(0.05, min(1.0, float(cfg.get("sound_volume", 0.42))))
     try:
+        if st is not None:
+            st["last_sound_ts"] = time.time()
         subprocess.Popen(
             ["/usr/bin/afplay", "-v", f"{vol:.2f}", wav],
             stdout=subprocess.DEVNULL,
@@ -418,7 +417,7 @@ def play_sound(name: str, cfg: dict[str, Any], force: bool = False) -> bool:
 
 def send_notification(title: str, body: str, cfg: dict[str, Any], force: bool = False) -> bool:
     if not force:
-        if not cfg.get("notify_enabled", True) or is_quiet_now(cfg):
+        if not cfg.get("notify_enabled", True):
             return False
     # Escape AppleScript quotes cleanly
     t = title.replace("\\", "\\\\").replace('"', '\\"')

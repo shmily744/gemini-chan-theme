@@ -44,7 +44,6 @@ def cmd_status(_args: argparse.Namespace) -> None:
             "all_mapped": core.ELEMENTS,
         },
         "time_bucket": core.resolve_time_bucket(cfg),
-        "quiet_now": core.is_quiet_now(cfg),
     }
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
@@ -54,15 +53,8 @@ def parse_val(key: str, raw: str):
         return raw.strip().lower() in ("1", "true", "yes", "on", "开", "开启")
     if key in ("sound_volume",):
         return max(0.05, min(1.0, float(raw)))
-    if key in ("notify_min_seconds", "pomodoro_minutes"):
+    if key in ("notify_min_seconds", "sound_cooldown_seconds", "pomodoro_minutes"):
         return max(0, int(raw))
-    if key == "quiet_hours":
-        if raw.strip().lower() in ("off", "none", "false", "0", "[]"):
-            return []
-        parts = [int(x) for x in raw.replace("-", ",").replace(":", ",").split(",") if x.strip()]
-        if len(parts) == 2:
-            return parts
-        raise ValueError("quiet_hours expects '23-8' or 'off'")
     if key == "personality":
         v = raw.strip().lower()
         if v not in core.PERSONALITY_LINES:

@@ -28,9 +28,9 @@ $CTL status
 $CTL set personality sweet|tsundere|architect|zen
 $CTL set sound_enabled true|false
 $CTL set sound_volume 0.42
-$CTL set quiet_hours 23-8|off
+$CTL set sound_cooldown_seconds 60
 $CTL set notify_enabled true|false
-$CTL set notify_min_seconds 15
+$CTL set notify_min_seconds 45
 $CTL set time_atmosphere true|false
 $CTL set time_override auto|dawn|day|sunset|night|latenight
 $CTL set periodic_hud true|false
@@ -55,8 +55,8 @@ $CTL sound done|success|alert|purr_chime|levelup
        (`🔥`), turns, edits, tests passed, bugs crushed, focus minutes.
      - **Starlight Periodic Table**: Active model element (`Z`, symbol, name,
        spectral hue) + unlocked elements (`H`, `He`, `C`, `Ne`, `Ar`, `Ge`, `Au`...).
-     - **Live Configuration**: Current personality, time-of-day scene, sound/quiet
-       hours, macOS notification, Pomodoro interval, Periodic/Bond HUD, dual-track
+     - **Live Configuration**: Current personality, time-of-day scene, sound,
+       macOS notification, Pomodoro interval, Periodic/Bond HUD, dual-track
        persona toggle, with quick copyable `/hajimi` commands to change anything.
 - **`/hajimi pat` / `摸摸头` / `/hajimi feed [snack]` / `投喂...`**:
   - Run `$CTL pat` or `$CTL feed <snack>` and respond briefly with her reaction,
@@ -71,7 +71,7 @@ $CTL sound done|success|alert|purr_chime|levelup
   - Run `$CTL set personality <value>`.
 - **`/hajimi persona <on|off>`**:
   - Run `$CTL set persona_chat <true|false>`. Explain clearly that `off` keeps
-    zero prompt pollution while `on` adds light catgirl warmth without affecting
-    technical rigor.
+    zero prompt pollution while `on` injects a light catgirl companion tone once
+    per session without affecting technical rigor.
 - **`/hajimi sound <on|off|done|success|alert|purr_chime|levelup>`**:
   - Toggle `sound_enabled` or preview a chime via `$CTL sound <name>`.

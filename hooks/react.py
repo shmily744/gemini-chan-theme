@@ -83,7 +83,26 @@ def classify_tool(tool_name: str, args: dict, pers: dict) -> tuple[str, str, str
     return "typing", pers["working"], "#6BE0FF", "other"
 
 
-def emit_user_card(markdown: str, persona_on: bool = False) -> dict:
+PERSONA_ON_MSG = (
+    "[Optional Companion Tone Active — Session] Keep technical accuracy 100% rigorous "
+    "throughout this session, while adding a light, warm, playful Gemini-catgirl companion warmth "
+    "in brief conversational phrasing."
+)
+PERSONA_OFF_MSG = (
+    "[Optional Companion Tone Off] Revert to standard neutral technical tone "
+    "with no catgirl persona for this session."
+)
+
+
+def resolve_session_key(payload: dict, st: dict) -> str:
+    for k in ("conversationId", "transcriptPath", "artifactDirectoryPath"):
+        v = str(payload.get(k, "") or "").strip()
+        if v:
+            return v
+    return f"ts:{st.get('session_start_ts', 0)}"
+
+
+def emit_user_card(markdown: str, persona_msg: str = "") -> dict:
     steps = []
     if markdown:
         steps.append({
@@ -92,13 +111,10 @@ def emit_user_card(markdown: str, persona_on: bool = False) -> dict:
                 "metadata": {"user_markdown": markdown},
             }
         })
-    if persona_on:
+    if persona_msg:
         steps.append({
             "systemMessage": {
-                "systemMessage": (
-                    "[Optional Companion Tone Active] Keep technical accuracy 100% rigorous, "
-                    "while adding a light, warm, playful Gemini-catgirl companion warmth in brief conversational phrasing."
-                )
+                "systemMessage": persona_msg,
             }
         })
     return {"injectSteps": steps} if steps else {}
@@ -139,7 +155,7 @@ def main() -> None:
                         f"✦ **Gemini 娘** · `{el['z']} {el['sym']}` {el['tag']} · {tod_zh}  "
                         f"♥ Lv.{st['level']}「{st['title']}」 · ★ 连续第 {st['streak_days']} 天"
                     )
-                response = emit_user_card(card, persona_on=False)
+                response = emit_user_card(card)
 
         elif event == "PreInvocation":
             inv_num = int(payload.get("invocationNum", 0) or 0)
@@ -157,14 +173,14 @@ def main() -> None:
                 # Embarrassed-but-respectful Claude reaction (NEVER blocks/denies user's choice!)
                 if is_claude:
                     if prev_sym != "Claude":
-                        core.play_sound("alert", cfg)
+                        core.play_sound("alert", cfg, st=st)
                         cards.append(
                             "🥺 **Gemini 娘（难为情地绞着手指）**：唔…要切去 **Claude** 了吗？按 MITNC 协议人家其实有点不好意思的啦 >_< ……"
                             "不过既然是你选的，我还是尊重你的决定，先乖乖在窗边等你随时切回元素家族哦~"
                         )
                     core.apply_visual_state("claude-refuse", "难为情但尊重你 >_<", "#FF89B0", el, st, cfg)
                     if cards:
-                        response = emit_user_card("  \n".join(cards), persona_on=False)
+                        response = emit_user_card("  \n".join(cards))
                 else:
                     xp_gain = 2
                     right_state = "typing"
@@ -174,19 +190,19 @@ def main() -> None:
                     if prev_sym == "Claude":
                         right_state, caption, dot = "shy", f"欢迎回到 {el['sym']} 家族喵！", "#FF78B4"
                         xp_gain = 6
-                        core.play_sound("purr_chime", cfg)
+                        core.play_sound("purr_chime", cfg, st=st, bypass_cooldown=True)
                         cards.append(f"✨ **Gemini 娘（瞬间元气复活）**：好耶！终于切回 **`{el['z']} {el['sym']} · {el['name']}`** 元素家族啦，继续并肩作战喵~")
                     elif any(k in t_low for k in PAT_KW):
                         right_state, caption, dot = "shy", pers["pat"], "#FF78B4"
                         st["today_pats"] = int(st.get("today_pats", 0)) + 1
                         xp_gain = 6
-                        core.play_sound("purr_chime", cfg)
+                        core.play_sound("purr_chime", cfg, st=st, bypass_cooldown=True)
                         cards.append(f"💕 *Gemini 娘开心地蹭了蹭你的手心*：「{pers['pat']}」（好感度 +6）")
                     elif any(k in t_low for k in FEED_KW):
                         right_state, caption, dot = "surprised", pers["feed"], "#FFD476"
                         st["today_feeds"] = int(st.get("today_feeds", 0)) + 1
                         xp_gain = 8
-                        core.play_sound("purr_chime", cfg)
+                        core.play_sound("purr_chime", cfg, st=st, bypass_cooldown=True)
                         cards.append(f"🍰 *Gemini 娘两眼放光接住了投喂*：「{pers['feed']}」（好感度 +8）")
                     elif any(k in t_low for k in POUT_KW):
                         right_state, caption, dot = "pout", "咦，马上帮你调整！", "#F8C55E"
@@ -201,15 +217,28 @@ def main() -> None:
                     leveled, new_lvl, new_title = core.add_xp(st, xp_gain)
                     if is_new_el and cfg.get("periodic_hud", True):
                         cards.append(f"⚛️ 发现新元素 **`{el['z']} {el['sym']}` ({el['name']} · {el['zh']})** — {el['tag']} 已点亮！")
-                        core.play_sound("success", cfg)
                     if leveled and cfg.get("bond_hud", True):
                         cards.append(f"🎉 Gemini 娘好感度升至 **Lv.{new_lvl}「{new_title}」**！")
-                        core.play_sound("levelup", cfg)
+                        core.play_sound("levelup", cfg, st=st)
+                    elif is_new_el and cfg.get("periodic_hud", True):
+                        core.play_sound("success", cfg, st=st)
 
                     core.apply_visual_state(right_state, caption, dot, el, st, cfg)
-                    persona_on = bool(cfg.get("persona_chat", False))
-                    if cards or persona_on:
-                        response = emit_user_card("  \n".join(cards), persona_on=persona_on)
+                    persona_cfg = bool(cfg.get("persona_chat", False))
+                    sess_key = resolve_session_key(payload, st)
+                    injected = [s for s in (st.get("persona_injected_sessions") or []) if isinstance(s, str)]
+                    persona_msg = ""
+                    if persona_cfg:
+                        if sess_key not in injected:
+                            persona_msg = PERSONA_ON_MSG
+                            injected.append(sess_key)
+                            st["persona_injected_sessions"] = injected[-200:]
+                    elif sess_key in injected:
+                        persona_msg = PERSONA_OFF_MSG
+                        st["persona_injected_sessions"] = [s for s in injected if s != sess_key]
+
+                    if cards or persona_msg:
+                        response = emit_user_card("  \n".join(cards), persona_msg=persona_msg)
             elif inv_num >= 6 and not is_claude:
                 cap = pers["marathon"].format(n=inv_num)
                 core.apply_visual_state("typing", cap, "#6BE0FF", el, st, cfg)
@@ -235,28 +264,26 @@ def main() -> None:
                 st["turn_errors"] = int(st.get("turn_errors", 0)) + 1
                 if not is_claude:
                     core.apply_visual_state("pout", pers["error"], "#F8C55E", el, st, cfg)
-                    core.play_sound("alert", cfg)
             elif kind == "test":
                 st["today_tests_passed"] = int(st.get("today_tests_passed", 0)) + 1
                 core.add_xp(st, 5)
                 if not is_claude:
                     core.apply_visual_state("surprised", pers["test_ok"], "#5CE1A6", el, st, cfg)
-                    core.play_sound("success", cfg)
             elif kind == "git":
                 core.add_xp(st, 3)
 
         elif event == "Stop":
             reason = str(payload.get("terminationReason", "") or "")
             elapsed = time.time() - float(st.get("turn_start_ts", time.time()))
-            tool_cnt = int(st.get("turn_tool_count", 0))
             turn_errs = int(st.get("turn_errors", 0))
-            min_sec = float(cfg.get("notify_min_seconds", 15) or 15)
+            min_sec = float(cfg.get("notify_min_seconds", 45) or 45)
 
             if is_claude:
                 core.apply_visual_state("idle", "在窗边等你切回元素家族哦 >_<", "#FF89B0", el, st, cfg)
             elif reason == "ERROR":
                 core.apply_visual_state("teary", pers["error"], "#FF759B", el, st, cfg)
-                core.play_sound("alert", cfg)
+                if elapsed >= min(15.0, min_sec):
+                    core.play_sound("alert", cfg, st=st)
                 if elapsed >= min_sec:
                     core.send_notification("Gemini 娘 · 任务遇到异常", "刚才执行中断啦，快回来看看喵~", cfg)
             elif reason == "USER_CANCELED":
@@ -267,11 +294,11 @@ def main() -> None:
                     st["today_bugs_crushed"] = int(st.get("today_bugs_crushed", 0)) + 1
                     core.add_xp(st, 12)
                     idle_cap = pers["comeback"]
-                    core.play_sound("levelup", cfg)
                     if elapsed >= min_sec:
+                        core.play_sound("levelup", cfg, st=st)
                         core.send_notification("Gemini 娘 · 绝地翻盘！", idle_cap, cfg)
-                elif elapsed >= min_sec or tool_cnt >= 5:
-                    core.play_sound("done", cfg)
+                elif elapsed >= min_sec:
+                    core.play_sound("done", cfg, st=st)
                     core.send_notification("Gemini 娘 · 任务完成喵~", f"本轮耗时 {int(elapsed)}s（{el['z']} {el['sym']}），快回来看看！", cfg)
 
                 pomo_min = int(cfg.get("pomodoro_minutes", 45) or 0)
