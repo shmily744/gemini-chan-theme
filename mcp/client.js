@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import {
   App,
   applyDocumentTheme,
@@ -7,24 +8,24 @@ import {
 const SPRITES = window.__HAJIMI_SPRITES__ || {};
 
 const MOODS = {
-  hopping: {
-    label: "框上蹦跶",
+  walking: {
+    label: "框上逛街",
     icon: "🐾",
-    sprite: "chibi_hop",
+    sprite: "walk_1",
     lines: [
-      "蹦哒蹦哒~ 快在聊天框里跟我说话，我立刻跳去右边敲键盘✦",
-      "哒哒哒在输入框上巡逻中！打字的时候本喵会盯着你哦♪",
-      "随时准备起跳干活！点我还可以半空抓猫摸头喵♡",
+      "哒哒哒~ 在聊天框前面蹦蹦跳跳散步中！跟我说话我就立刻走去 3D 键盘后边敲码✦",
+      "拖动或移动鼠标可以感受真实 3D 星空景深哦，快敲句话发给我吧♪",
+      "双脚轻快小跳步巡逻中！点我可以半路摸头喵♡",
     ],
   },
   typing: {
-    label: "侧边敲码",
+    label: "3D敲码",
     icon: "⌨️",
     sprite: "typing_1",
     lines: [
-      "收到指令！本喵已经丝滑蹦到右侧桌前全速敲算力啦✦",
-      "咔哒咔哒~ 发光小键盘全功率运转中，灵感源源不断喵！",
-      "一边敲键盘一边给你加油，这波绝对稳过✨",
+      "收到指令！已丝滑走到右侧 3D 发光键盘后方全速敲算力啦✦",
+      "咔哒咔哒~ 你看前面这排 3D 键帽都在跟着节奏发光下压喵！",
+      "全功率多模态运转中，这波代码一定一次跑通✨",
     ],
   },
   smile: {
@@ -96,34 +97,24 @@ const PAT_LINES = [
   "咕噜咕噜~ 主人摸头好舒服呀♡",
   "嘿嘿，亲密度 UP！多模态算力 +100%✨",
   "最喜欢摸头了喵~ 今天也要一起发光！",
-  "半空被抓到摸头啦！呜哇好开心♡",
 ];
-
 const EAR_LINES = [
   "呀！四角星猫耳是算力接收器不可以乱戳啦！",
   "喵呜！耳朵敏感啦——快住手（但是好像有点好玩）",
   "警报！检测到主人调戏猫耳行为✦",
 ];
-
 const CHEEK_LINES = [
   "你说的完全正确！不愧是本喵最厉害的搭档✦",
   "哈基米能量注入完毕，冲鸭✨",
 ];
-
-const SPEAK_LEAP_LINES = [
-  "收到！咻——丝滑蹦到右边全速敲键盘回复你啦✦",
-  "好嘞！看我一个优雅大跳去桌边疯狂输出算力喵⚡",
-  "指令收到！这就蹦到侧边发光键盘上给你敲出神回复✨",
-];
-
-const TYPE_MILESTONES = [
-  [6, "哇你在打字啦！本喵在框顶跟着你蹦跶加油♪"],
-  [18, "手速起飞！快按下回车看我丝滑起跳去敲键盘✦"],
-  [36, "连击 36+！本喵已经蓄力准备大跳啦🔥"],
+const SPEAK_WALK_LINES = [
+  "收到！本喵这就蹦蹦跳跳走到右侧 3D 键盘后边给你敲回复✦",
+  "好嘞！哒哒哒小跑就位，3D 发光机械键盘全速启动喵⚡",
+  "指令收到！立刻走去桌边疯狂敲算力回复你✨",
 ];
 
 let state = {
-  mood: "hopping",
+  mood: "walking",
   affection: 12,
   patCount: 0,
   earPokeCount: 0,
@@ -131,104 +122,32 @@ let state = {
   sentCount: 0,
 };
 
+let isLightTheme = false;
 let canMessage = false;
 let canContext = false;
-let currentDeskSprite = "typing_1";
 let sessionCombo = 0;
 let lastTypeTs = 0;
 let typeTimestamps = [];
 let saveDebounceTimer = null;
-let typingAnimTimer = null;
 let autoReturnTimer = null;
 let idleRevertTimer = null;
 
-// Focus timer
+// Pomodoro
 let pomoTotal = 25 * 60;
 let pomoLeft = pomoTotal;
 let pomoRunning = false;
 let pomoInterval = null;
 
-// ===========================================================
-// 60fps Physics Actor Engine (Chibi hopping on composer rim
-// -> silky parabolic leap to right desk -> typing!)
-// ===========================================================
-// Modes: "hopping" | "leaping_to_desk" | "at_desk" | "leaping_to_rim"
-let actorMode = "hopping";
-const phys = {
-  x: 110,        // px relative to stage-overlay left
-  y: 0,          // px offset ABOVE composer top rim (0 = feet touching composer rim, negative = in air)
-  facing: 1,     // 1 = right, -1 = left
-  scaleX: 1,
-  scaleY: 1,
-  rot: 0,
-  // active arc
-  arcActive: false,
-  arcStart: 0,
-  arcDur: 520,
-  fromX: 110,
-  toX: 110,
-  fromY: 0,
-  toY: 0,
-  peakH: 64,
-  onArcEnd: null,
-  // squash spring
-  squashStart: 0,
-  squashDur: 240,
-  squashType: null, // "land" | "crouch"
-  nextHopAt: 0,
-  lastTrailAt: 0,
-};
-
-const app = new App({ name: "hajimi-gemini-companion", version: "2.0.0" }, {});
+const app = new App({ name: "hajimi-gemini-companion", version: "3.0.0" }, {});
 const $ = (id) => document.getElementById(id);
-
-function pick(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 function getLevelInfo(aff) {
   if (aff < 30) return { lv: 1, title: "初遇星光猫" };
-  if (aff < 80) return { lv: 2, title: "蹦跶敲码搭子" };
+  if (aff < 80) return { lv: 2, title: "星轨漫步搭子" };
   if (aff < 160) return { lv: 3, title: "夸夸群首席喵" };
   if (aff < 300) return { lv: 4, title: "双子星灵魂伴侣" };
   return { lv: 5, title: "满级哈基米星神" };
-}
-
-function getBounds() {
-  const world = $("worldStage");
-  const comp = $("composerBox");
-  const desk = $("deskWrap");
-  if (!world || !comp) return { w: 340, rimY: 260, minX: 48, maxX: 290, deskX: 255, deskY: -34 };
-  const wr = world.getBoundingClientRect();
-  const cr = comp.getBoundingClientRect();
-  const dr = desk ? desk.getBoundingClientRect() : null;
-  const rimY = cr.top - wr.top + 8; // feet visually perched right onto composer top border!
-  const minX = Math.max(46, cr.left - wr.left + 44);
-  const maxX = Math.min(wr.width - 46, cr.right - wr.left - 44);
-  const deskX = dr ? (dr.left + dr.width * 0.5 - wr.left) : wr.width * 0.72;
-  const deskY = dr ? (dr.bottom - wr.top - rimY - 12) : -28;
-  return { w: wr.width, h: wr.height, rimY, minX, maxX, deskX, deskY };
-}
-
-function spawnParticlesAtPx(px, py, glyphs, count = 5) {
-  const layer = $("particles");
-  if (!layer) return;
-  for (let i = 0; i < count; i++) {
-    const el = document.createElement("span");
-    el.className = "particle";
-    el.textContent = glyphs[i % glyphs.length];
-    const ox = (Math.random() - 0.5) * 26;
-    const oy = (Math.random() - 0.5) * 14;
-    const dx = (Math.random() - 0.5) * 62;
-    const dy = -(34 + Math.random() * 64);
-    el.style.left = `${px + ox}px`;
-    el.style.top = `${py + oy}px`;
-    el.style.setProperty("--dx", `${dx}px`);
-    el.style.setProperty("--dy", `${dy}px`);
-    el.style.fontSize = `${12 + Math.floor(Math.random() * 8)}px`;
-    layer.appendChild(el);
-    setTimeout(() => el.remove(), 920);
-  }
 }
 
 function showBubble(text, highlight = false) {
@@ -239,21 +158,6 @@ function showBubble(text, highlight = false) {
   b.classList.remove("bubble-pop");
   void b.offsetWidth;
   b.classList.add("bubble-pop");
-}
-
-function setDeskSprite(name, animClass = "") {
-  const img = $("deskImg");
-  if (!img || !SPRITES[name]) return;
-  if (currentDeskSprite !== name) {
-    currentDeskSprite = name;
-    img.src = SPRITES[name];
-  }
-  const wrap = $("deskWrap");
-  if (animClass && wrap) {
-    wrap.classList.remove("anim-pat", "anim-poke", "anim-type-l", "anim-type-r", "anim-burst");
-    void wrap.offsetWidth;
-    wrap.classList.add(animClass);
-  }
 }
 
 function renderStats() {
@@ -278,11 +182,12 @@ function renderStats() {
     pill.classList.remove("visible");
   }
 
-  const toggleBtn = $("leapDemoBtn");
-  if (toggleBtn) {
-    toggleBtn.textContent = actorMode === "at_desk" || actorMode === "leaping_to_desk"
-      ? "🐾 跳回框上蹦跶"
-      : "⚡ 蹦去右边敲键盘";
+  const btn = $("walkToggleBtn");
+  if (btn) {
+    btn.textContent =
+      actor.mode === "at_desk" || actor.mode === "walking_to_desk"
+        ? "🐾 走回前方逛街"
+        : "⚡ 走去右侧敲键盘";
   }
 }
 
@@ -295,7 +200,7 @@ function scheduleSave() {
         await app.callServerTool({
           name: "hajimi_save_state",
           arguments: {
-            mood: state.mood,
+            mood: state.mood === "walking" ? "hopping" : state.mood,
             affection: state.affection,
             patCount: state.patCount,
             earPokeCount: state.earPokeCount,
@@ -305,325 +210,834 @@ function scheduleSave() {
         });
       }
     } catch {
-      // ignore if closing
+      // ignore
     }
   }, 650);
 }
 
-// Start a silky parabolic jump arc
-function launchArc(toX, toY, peakH, durMs, onEnd = null) {
-  const now = performance.now();
-  phys.arcActive = true;
-  phys.arcStart = now;
-  phys.arcDur = durMs;
-  phys.fromX = phys.x;
-  phys.toX = toX;
-  phys.fromY = phys.y;
-  phys.toY = toY;
-  phys.peakH = peakH;
-  phys.onArcEnd = onEnd;
-  if (Math.abs(toX - phys.x) > 8) {
-    phys.facing = toX >= phys.x ? 1 : -1;
+// ===========================================================
+// TRUE THREE.JS WEBGL 3D STAGE ENGINE
+// ===========================================================
+let renderer, scene, camera;
+let floorMat, gridTexDark, gridTexLight;
+let ambLight, hemiLight, kbLight;
+let deskGroup, kbGroup;
+let keycaps = []; // { mesh, baseY, press: 0, glow: 0, baseColor, glowColor }
+let crystals = []; // orbiting 3D faceted 4-pointed star meshes
+let bgDust, burstSparks = [];
+let textures = {};
+let walkMesh, deskMesh, shadowMesh;
+let raycaster = new THREE.Raycaster();
+let pointerNdc = new THREE.Vector2();
+
+// Camera smooth 3D orbit/parallax state
+const camCtrl = {
+  targetAz: 0,
+  targetEl: 0,
+  az: 0,
+  el: 0,
+  dragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  dragAz: 0,
+  dragEl: 0,
+};
+
+// Actor state in TRUE 3D (x, y, z) space!
+// Front runway sits at z = +0.68 (close to composer rim); right 3D keyboard desk sits at (x=0.92, z=-0.22), character sits behind it at (0.92, z=-0.52)!
+const RUNWAY_Z = 0.68;
+const DESK_POS = { x: 0.88, z: -0.50 };
+const actor = {
+  mode: "walking", // "walking" | "walking_to_desk" | "at_desk" | "walking_to_runway"
+  x: -0.35,
+  z: RUNWAY_Z,
+  targetX: 0.25,
+  targetZ: RUNWAY_Z,
+  facing: 1, // 1 = right, -1 = left
+  stridePhase: 0,
+  walkFrame: 0,
+  pauseUntil: 0,
+  deskMood: "typing",
+  deskFrame: "typing_1",
+  deskBeat: 0,
+  lastDeskBeatAt: 0,
+  popScale: 1,
+};
+
+// Custom 3D faceted 4-pointed Gemini crystal star geometry!
+function createStar3DGeometry(outerR = 0.16, innerR = 0.052, depth = 0.052) {
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    const r = i % 2 === 0 ? outerR : innerR;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  const verts = [];
+  for (let i = 0; i < 8; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % 8];
+    // Front pyramid face
+    verts.push(0, 0, depth, x1, y1, 0, x2, y2, 0);
+    // Back pyramid face
+    verts.push(0, 0, -depth, x2, y2, 0, x1, y1, 0);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function makeFloorTexture(lightMode) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 512, 512);
+
+  // Radial soft stage glow
+  const rg = ctx.createRadialGradient(256, 260, 20, 256, 260, 245);
+  if (lightMode) {
+    rg.addColorStop(0, "rgba(104, 122, 245, 0.22)");
+    rg.addColorStop(0.55, "rgba(155, 132, 248, 0.10)");
+    rg.addColorStop(1, "rgba(241, 245, 252, 0)");
+  } else {
+    rg.addColorStop(0, "rgba(110, 128, 255, 0.26)");
+    rg.addColorStop(0.55, "rgba(158, 108, 255, 0.11)");
+    rg.addColorStop(1, "rgba(14, 16, 32, 0)");
+  }
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Crisp perspective cyber grid lines
+  ctx.strokeStyle = lightMode ? "rgba(78, 90, 224, 0.22)" : "rgba(138, 155, 255, 0.24)";
+  ctx.lineWidth = 1.5;
+  for (let i = 32; i < 512; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 24); ctx.lineTo(i, 488); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(24, i); ctx.lineTo(488, i); ctx.stroke();
+  }
+
+  // Luminous walkway lane along front (bottom of UV) & glowing magic dais under right desk
+  ctx.strokeStyle = lightMode ? "rgba(207, 52, 122, 0.35)" : "rgba(122, 224, 255, 0.42)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(338, 222, 74, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Radial alpha mask so outer borders dissolve softly
+  ctx.globalCompositeOperation = "destination-in";
+  const mask = ctx.createRadialGradient(256, 256, 70, 256, 256, 250);
+  mask.addColorStop(0, "rgba(255,255,255,1)");
+  mask.addColorStop(0.75, "rgba(255,255,255,0.75)");
+  mask.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSoftCircleTexture(r, g, b) {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  const rg = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+  rg.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+  rg.addColorStop(0.55, `rgba(${r},${g},${b},0.28)`);
+  rg.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+function loadSpriteTextures() {
+  const loader = new THREE.TextureLoader();
+  for (const [key, uri] of Object.entries(SPRITES)) {
+    const tex = loader.load(uri);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    textures[key] = tex;
   }
 }
 
-function triggerSquash(type, durMs = 230) {
-  phys.squashType = type;
-  phys.squashStart = performance.now();
-  phys.squashDur = durMs;
+function setBillboardTex(mesh, texKey, flipX = false) {
+  const tex = textures[texKey];
+  if (!tex || !mesh) return;
+  if (mesh.material.map !== tex) {
+    mesh.material.map = tex;
+    mesh.material.needsUpdate = true;
+  }
+  tex.repeat.x = flipX ? -1 : 1;
+  tex.offset.x = flipX ? 1 : 0;
 }
 
-function setDeskVisible(visible) {
-  const desk = $("deskWrap");
-  const chibi = $("chibiActor");
-  const shadow = $("chibiShadow");
-  if (desk) {
-    desk.classList.toggle("visible", visible);
-  }
-  if (chibi) {
-    chibi.style.opacity = visible ? "0" : "1";
-    chibi.style.pointerEvents = visible ? "none" : "auto";
-  }
-  if (shadow) {
-    shadow.style.opacity = visible ? "0" : "";
-  }
-}
+function build3DKeyboardDesk() {
+  deskGroup = new THREE.Group();
+  // Positioned right in front of DESK_POS so character stands BEHIND the 3D keyboard in true Z-depth!
+  deskGroup.position.set(DESK_POS.x, 0, DESK_POS.z + 0.34);
+  deskGroup.rotation.y = -0.22;
 
-function startDeskTypingLoop(durationMs = 8500, autoReturn = true) {
-  clearInterval(typingAnimTimer);
-  clearTimeout(autoReturnTimer);
-  let beat = 0;
-  const step = () => {
-    if (actorMode !== "at_desk" || state.mood !== "typing") return;
-    beat += 1;
-    const b = getBounds();
-    if (beat % 7 === 0) {
-      setDeskSprite("typing_3", "anim-burst");
-      spawnParticlesAtPx(b.deskX, b.rimY + b.deskY - 58, ["✦", "✨", "♡", "★"], 6);
-    } else if (beat % 2 === 0) {
-      setDeskSprite("typing_2", "anim-type-l");
-      spawnParticlesAtPx(b.deskX - 24, b.rimY + b.deskY - 38, ["✦", "♪"], 2);
-    } else {
-      setDeskSprite("typing_1", "anim-type-r");
-      spawnParticlesAtPx(b.deskX + 24, b.rimY + b.deskY - 38, ["✦", "·"], 2);
-    }
-  };
-  step();
-  typingAnimTimer = setInterval(step, 260);
-
-  if (autoReturn) {
-    autoReturnTimer = setTimeout(() => {
-      if (actorMode === "at_desk" && state.mood === "typing") {
-        leapBackToRim("敲完啦！我又蹦回聊天框上陪你玩咯~");
-      }
-    }, durationMs);
-  }
-}
-
-function leapToSideDesk(targetMood = "typing", customLine = null, autoReturn = true) {
-  clearTimeout(autoReturnTimer);
-  clearInterval(typingAnimTimer);
-  state.mood = targetMood;
-  const b = getBounds();
-
-  if (actorMode === "at_desk") {
-    setDeskVisible(true);
-    setDeskSprite(MOODS[targetMood]?.sprite || "typing_1", "anim-burst");
-    showBubble(customLine || pick(MOODS[targetMood]?.lines || SPEAK_LEAP_LINES), true);
-    if (targetMood === "typing") startDeskTypingLoop(8500, autoReturn);
-    renderStats();
-    scheduleSave();
-    return;
-  }
-
-  actorMode = "leaping_to_desk";
-  setDeskVisible(false);
-  showBubble(customLine || pick(SPEAK_LEAP_LINES), true);
-  triggerSquash("crouch", 130);
-  renderStats();
-
-  setTimeout(() => {
-    const b2 = getBounds();
-    spawnParticlesAtPx(phys.x, b2.rimY - 12, ["✦", "✨", "⚡"], 6);
-    launchArc(b2.deskX, b2.deskY, 108, 620, () => {
-      actorMode = "at_desk";
-      setDeskVisible(true);
-      setDeskSprite(MOODS[targetMood]?.sprite || "typing_1", "anim-burst");
-      spawnParticlesAtPx(b2.deskX, b2.rimY + b2.deskY - 56, ["✦", "✨", "♡", "★"], 9);
-      if (targetMood === "typing") {
-        startDeskTypingLoop(8500, autoReturn);
-      }
-      renderStats();
-    });
-  }, 115);
-  scheduleSave();
-}
-
-function leapBackToRim(customLine = null) {
-  clearTimeout(autoReturnTimer);
-  clearInterval(typingAnimTimer);
-  state.mood = "hopping";
-  const b = getBounds();
-
-  if (actorMode === "hopping") {
-    showBubble(customLine || pick(MOODS.hopping.lines), true);
-    const dest = phys.x > (b.minX + b.maxX) / 2 ? b.minX + 26 : b.maxX - 26;
-    launchArc(dest, 0, 72, 480, () => {
-      triggerSquash("land", 220);
-      spawnParticlesAtPx(phys.x, b.rimY - 6, ["✦", "♡"], 4);
-    });
-    renderStats();
-    scheduleSave();
-    return;
-  }
-
-  actorMode = "leaping_to_rim";
-  phys.x = b.deskX;
-  phys.y = b.deskY;
-  setDeskVisible(false);
-  spawnParticlesAtPx(b.deskX, b.rimY + b.deskY - 40, ["✦", "✨"], 6);
-  showBubble(customLine || pick(MOODS.hopping.lines), false);
-  const landX = b.minX + (b.maxX - b.minX) * (0.28 + Math.random() * 0.36);
-  launchArc(landX, 0, 96, 580, () => {
-    actorMode = "hopping";
-    triggerSquash("land", 240);
-    spawnParticlesAtPx(phys.x, b.rimY - 6, ["✦", "✨", "♡"], 5);
-    phys.nextHopAt = performance.now() + 1400;
-    renderStats();
+  // Sleek glowing floating holographic desk pad
+  const padGeo = new THREE.BoxGeometry(1.18, 0.045, 0.56);
+  const padMat = new THREE.MeshStandardMaterial({
+    color: 0x1e2448,
+    metalness: 0.45,
+    roughness: 0.28,
+    transparent: true,
+    opacity: 0.88,
   });
-  renderStats();
-  scheduleSave();
+  const pad = new THREE.Mesh(padGeo, padMat);
+  pad.position.set(0, 0.28, 0);
+  deskGroup.add(pad);
+
+  // Glowing neon rim around desk pad
+  const rimGeo = new THREE.BoxGeometry(1.21, 0.016, 0.59);
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0x7bc8ff, transparent: true, opacity: 0.65 });
+  const rim = new THREE.Mesh(rimGeo, rimMat);
+  rim.position.set(0, 0.258, 0);
+  deskGroup.add(rim);
+
+  // Subtle translucent energy pedestal under desk
+  const pedGeo = new THREE.CylinderGeometry(0.18, 0.34, 0.26, 20, 1, true);
+  const pedMat = new THREE.MeshBasicMaterial({
+    color: 0x8a9bff,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+  });
+  const ped = new THREE.Mesh(pedGeo, pedMat);
+  ped.position.set(0, 0.13, 0);
+  deskGroup.add(ped);
+
+  // REAL 3D MECHANICAL KEYBOARD with 28 individual pressable backlit keycaps!
+  kbGroup = new THREE.Group();
+  kbGroup.position.set(0, 0.32, 0.04);
+  kbGroup.rotation.x = 0.18; // ergonomic angled tilt toward viewer!
+
+  const caseGeo = new THREE.BoxGeometry(0.86, 0.042, 0.33);
+  const caseMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dfff,
+    metalness: 0.25,
+    roughness: 0.32,
+  });
+  const kbCase = new THREE.Mesh(caseGeo, caseMat);
+  kbGroup.add(kbCase);
+
+  const underGeo = new THREE.BoxGeometry(0.88, 0.014, 0.35);
+  const underMat = new THREE.MeshBasicMaterial({ color: 0xb68aff, transparent: true, opacity: 0.72 });
+  const under = new THREE.Mesh(underGeo, underMat);
+  under.position.y = -0.022;
+  kbGroup.add(under);
+
+  const glowPalette = [0x6be0ff, 0xa882ff, 0xff78bc, 0xffd26b];
+  const rows = [
+    { count: 9, z: -0.10, w: 0.072 },
+    { count: 9, z: -0.028, w: 0.072 },
+    { count: 8, z: 0.044, w: 0.076 },
+  ];
+  keycaps = [];
+  let kIdx = 0;
+  for (const row of rows) {
+    const gap = 0.014;
+    const totalW = row.count * row.w + (row.count - 1) * gap;
+    for (let i = 0; i < row.count; i++) {
+      const kx = -totalW / 2 + row.w / 2 + i * (row.w + gap);
+      const geo = new THREE.BoxGeometry(row.w, 0.032, 0.056);
+      const gCol = new THREE.Color(glowPalette[(kIdx + i) % glowPalette.length]);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xeaf0ff,
+        emissive: gCol.clone(),
+        emissiveIntensity: 0.16,
+        roughness: 0.28,
+        metalness: 0.15,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const baseY = 0.036;
+      mesh.position.set(kx, baseY, row.z);
+      kbGroup.add(mesh);
+      keycaps.push({ mesh, baseY, press: 0, glow: 0, glowColor: gCol });
+      kIdx++;
+    }
+  }
+  // Glowing wide spacebar!
+  const spGeo = new THREE.BoxGeometry(0.36, 0.032, 0.054);
+  const spCol = new THREE.Color(0x6be0ff);
+  const spMat = new THREE.MeshStandardMaterial({
+    color: 0xf0f4ff,
+    emissive: spCol.clone(),
+    emissiveIntensity: 0.24,
+    roughness: 0.25,
+    metalness: 0.15,
+  });
+  const spMesh = new THREE.Mesh(spGeo, spMat);
+  spMesh.position.set(0, 0.036, 0.114);
+  kbGroup.add(spMesh);
+  keycaps.push({ mesh: spMesh, baseY: 0.036, press: 0, glow: 0, glowColor: spCol });
+
+  deskGroup.add(kbGroup);
+  scene.add(deskGroup);
 }
 
-function tickPhysics(now) {
-  const b = getBounds();
+function pressRandom3DKeys(count = 2, burst = false) {
+  if (!keycaps.length) return;
+  for (let n = 0; n < count; n++) {
+    const k = keycaps[Math.floor(Math.random() * keycaps.length)];
+    k.press = 1.0;
+    k.glow = burst ? 1.5 : 1.0;
+    // Launch a real 3D glowing spark from this keycap's world position!
+    const wp = new THREE.Vector3();
+    k.mesh.getWorldPosition(wp);
+    spawn3DSpark(wp.x, wp.y + 0.05, wp.z, k.glowColor.getHex(), burst ? 2 : 1);
+  }
+  if (kbLight) {
+    const palette = [0x6be0ff, 0xb588ff, 0xff78bc, 0xffd26b];
+    kbLight.color.setHex(palette[Math.floor(Math.random() * palette.length)]);
+    kbLight.intensity = burst ? 3.8 : 2.5;
+  }
+}
 
-  if (phys.arcActive) {
-    const rawT = Math.min(1, (now - phys.arcStart) / phys.arcDur);
-    // Smooth horizontal ease-in-out
-    const tx = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
-    phys.x = phys.fromX + (phys.toX - phys.fromX) * tx;
-    // True parabolic gravity arc: linear baseline + -4 * peakH * t * (1 - t)
-    const baseY = phys.fromY + (phys.toY - phys.fromY) * rawT;
-    phys.y = baseY - 4 * phys.peakH * rawT * (1 - rawT);
+function spawn3DSpark(wx, wy, wz, colorHex = 0x7be4ff, count = 4) {
+  if (!scene) return;
+  const starGeo = createStar3DGeometry(0.055, 0.018, 0.018);
+  for (let i = 0; i < count; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const m = new THREE.Mesh(starGeo, mat);
+    m.position.set(
+      wx + (Math.random() - 0.5) * 0.24,
+      wy + Math.random() * 0.12,
+      wz + (Math.random() - 0.5) * 0.20,
+    );
+    scene.add(m);
+    burstSparks.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 0.65,
+      vy: 0.75 + Math.random() * 0.85,
+      vz: (Math.random() - 0.5) * 0.45,
+      rotSpeed: (Math.random() - 0.5) * 7,
+      life: 0,
+      maxLife: 0.68 + Math.random() * 0.35,
+    });
+  }
+}
 
-    // Mid-air joyful stretch & directional tilt
-    const airFactor = Math.sin(rawT * Math.PI);
-    phys.scaleX = 1 - 0.08 * airFactor;
-    phys.scaleY = 1 + 0.10 * airFactor;
-    phys.rot = (0.5 - rawT) * -18 * phys.facing;
+function apply3DTheme(lightMode) {
+  isLightTheme = Boolean(lightMode);
+  if (!scene) return;
+  if (floorMat) {
+    floorMat.map = isLightTheme ? gridTexLight : gridTexDark;
+    floorMat.needsUpdate = true;
+  }
+  if (ambLight) ambLight.intensity = isLightTheme ? 1.15 : 0.85;
+  if (hemiLight) {
+    hemiLight.color.setHex(isLightTheme ? 0xe8eeff : 0x8aa2ff);
+    hemiLight.groundColor.setHex(isLightTheme ? 0xd9d2f5 : 0x261d4a);
+  }
+}
 
-    // Emit starlight trail during big leaps!
-    if ((actorMode === "leaping_to_desk" || actorMode === "leaping_to_rim") && now - phys.lastTrailAt > 58) {
-      phys.lastTrailAt = now;
-      spawnParticlesAtPx(phys.x, b.rimY + phys.y - 36, ["✦", "·", "✨"], 2);
-    }
+function initThreeStage() {
+  const canvas = $("stage3d");
+  const wrap = $("arena3d");
+  if (!canvas || !wrap) return;
 
-    if (rawT >= 1) {
-      phys.arcActive = false;
-      phys.x = phys.toX;
-      phys.y = phys.toY;
-      phys.scaleX = 1;
-      phys.scaleY = 1;
-      phys.rot = 0;
-      const cb = phys.onArcEnd;
-      phys.onArcEnd = null;
-      if (cb) cb();
-    }
-  } else if (actorMode === "hopping") {
-    // Clamp inside resized composer bounds
-    phys.x = Math.max(b.minX, Math.min(b.maxX, phys.x));
-    phys.y = 0;
-    phys.rot = 0;
+  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    // Apply elastic landing squash or takeoff crouch
-    if (phys.squashType && now - phys.squashStart < phys.squashDur) {
-      const st = (now - phys.squashStart) / phys.squashDur;
-      if (phys.squashType === "land") {
-        const w = Math.sin(st * Math.PI) * Math.exp(-st * 2.2);
-        phys.scaleX = 1 + 0.22 * w;
-        phys.scaleY = 1 - 0.20 * w;
-      } else {
-        const w = Math.sin(st * Math.PI);
-        phys.scaleX = 1 + 0.16 * w;
-        phys.scaleY = 1 - 0.18 * w;
-      }
+  scene = new THREE.Scene();
+
+  const w = Math.max(240, wrap.clientWidth);
+  const h = Math.max(200, wrap.clientHeight);
+  camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 40);
+  camera.position.set(0, 1.48, 3.85);
+  camera.lookAt(0.12, 0.58, -0.05);
+  renderer.setSize(w, h, false);
+
+  // Real 3D Lights
+  ambLight = new THREE.AmbientLight(0xffffff, 0.9);
+  scene.add(ambLight);
+  hemiLight = new THREE.HemisphereLight(0x8aa2ff, 0x261d4a, 0.75);
+  scene.add(hemiLight);
+  const dirLight = new THREE.DirectionalLight(0xfff4ff, 1.1);
+  dirLight.position.set(2.2, 4.0, 2.8);
+  scene.add(dirLight);
+  kbLight = new THREE.PointLight(0x74dcff, 1.4, 3.2);
+  kbLight.position.set(DESK_POS.x, 0.62, DESK_POS.z + 0.34);
+  scene.add(kbLight);
+
+  // Real 3D Perspective Starlight Floor
+  gridTexDark = makeFloorTexture(false);
+  gridTexLight = makeFloorTexture(true);
+  floorMat = new THREE.MeshBasicMaterial({
+    map: gridTexDark,
+    transparent: true,
+    depthWrite: false,
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 4.8), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0.12, 0, 0.05);
+  scene.add(floor);
+
+  // Real 3D dynamic ground contact shadow under walking character
+  const shMat = new THREE.MeshBasicMaterial({
+    map: makeSoftCircleTexture(18, 22, 58),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.62,
+  });
+  shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.32), shMat);
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.set(actor.x, 0.008, actor.z);
+  scene.add(shadowMesh);
+
+  // Build real 3D mechanical keyboard + glowing cyber desk on right side!
+  build3DKeyboardDesk();
+
+  // Load crisp ZipZipPipe sprite textures
+  loadSpriteTextures();
+
+  // Petite HD-2D Walking Character Billboard in real 3D (x, y, z) space!
+  // Scale: 1.02 units tall so she looks dainty & adorable strolling along the front runway!
+  const walkGeo = new THREE.PlaneGeometry(1.02, 1.02);
+  const walkMat = new THREE.MeshBasicMaterial({
+    map: textures.walk_1,
+    transparent: true,
+    alphaTest: 0.05,
+    side: THREE.DoubleSide,
+  });
+  walkMesh = new THREE.Mesh(walkGeo, walkMat);
+  walkMesh.position.set(actor.x, 0.51, actor.z);
+  scene.add(walkMesh);
+
+  // Crisp Desk Character Billboard standing right BEHIND the 3D mechanical keyboard!
+  const deskGeo = new THREE.PlaneGeometry(1.48, 1.48);
+  const deskMat = new THREE.MeshBasicMaterial({
+    map: textures.typing_1,
+    transparent: true,
+    alphaTest: 0.05,
+    side: THREE.DoubleSide,
+  });
+  deskMesh = new THREE.Mesh(deskGeo, deskMat);
+  deskMesh.position.set(DESK_POS.x, 0.86, DESK_POS.z);
+  deskMesh.visible = false;
+  scene.add(deskMesh);
+
+  // 6 Real 3D Faceted Iridescent Four-Pointed Star Crystals orbiting in 3D space!
+  const starGeo = createStar3DGeometry(0.12, 0.04, 0.042);
+  const crystalDefs = [
+    { cx: DESK_POS.x, cy: 1.08, cz: DESK_POS.z + 0.1, rx: 0.92, rz: 0.62, speed: 0.85, ph: 0.0, col: 0x70e0ff, sc: 1.05 },
+    { cx: DESK_POS.x, cy: 0.82, cz: DESK_POS.z + 0.1, rx: 0.78, rz: 0.55, speed: -1.05, ph: 2.1, col: 0xff78bc, sc: 0.85 },
+    { cx: DESK_POS.x, cy: 1.28, cz: DESK_POS.z + 0.0, rx: 0.65, rz: 0.48, speed: 1.15, ph: 4.2, col: 0xffd269, sc: 0.92 },
+    { cx: -0.65, cy: 1.15, cz: 0.15, rx: 0.55, rz: 0.42, speed: 0.55, ph: 1.0, col: 0xa988ff, sc: 0.78 },
+    { cx: 0.05, cy: 1.48, cz: -0.45, rx: 0.95, rz: 0.35, speed: -0.45, ph: 3.3, col: 0x72d8ff, sc: 0.72 },
+    { cx: -1.15, cy: 0.72, cz: 0.45, rx: 0.32, rz: 0.25, speed: 0.78, ph: 5.0, col: 0xff94cc, sc: 0.62 },
+  ];
+  crystals = crystalDefs.map((d) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: d.col,
+      emissive: d.col,
+      emissiveIntensity: 0.42,
+      metalness: 0.55,
+      roughness: 0.16,
+      flatShading: true,
+    });
+    const mesh = new THREE.Mesh(starGeo, mat);
+    mesh.scale.setScalar(d.sc);
+    scene.add(mesh);
+    return { ...d, mesh };
+  });
+
+  // 3D Ambient Starlight Dust Field
+  const dustCount = 72;
+  const posArr = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++) {
+    posArr[i * 3] = (Math.random() - 0.5) * 5.2;
+    posArr[i * 3 + 1] = 0.15 + Math.random() * 2.1;
+    posArr[i * 3 + 2] = (Math.random() - 0.5) * 3.4;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+  const dustMat = new THREE.PointsMaterial({
+    size: 0.07,
+    map: makeSoftCircleTexture(185, 210, 255),
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  bgDust = new THREE.Points(dustGeo, dustMat);
+  scene.add(bgDust);
+
+  // Resize observer
+  const ro = new ResizeObserver(() => {
+    const rw = Math.max(240, wrap.clientWidth);
+    const rh = Math.max(190, wrap.clientHeight);
+    camera.aspect = rw / rh;
+    camera.updateProjectionMatrix();
+    renderer.setSize(rw, rh, false);
+  });
+  ro.observe(wrap);
+
+  // Mouse 3D parallax + gentle drag orbit + WebGL raycast click on character!
+  canvas.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    if (camCtrl.dragging) {
+      const dx = e.clientX - camCtrl.dragStartX;
+      const dy = e.clientY - camCtrl.dragStartY;
+      camCtrl.targetAz = THREE.MathUtils.clamp(camCtrl.dragAz - dx * 0.0045, -0.58, 0.58);
+      camCtrl.targetEl = THREE.MathUtils.clamp(camCtrl.dragEl + dy * 0.003, -0.18, 0.28);
     } else {
-      phys.squashType = null;
-      // Gentle playful idle breathe bounce on the rim
-      const breathe = Math.sin(now / 260) * 0.03;
-      phys.scaleX = 1 - breathe * 0.5;
-      phys.scaleY = 1 + breathe;
+      camCtrl.targetAz = -nx * 0.24;
+      camCtrl.targetEl = ny * 0.09;
     }
+  });
+  canvas.addEventListener("pointerleave", () => {
+    camCtrl.dragging = false;
+    camCtrl.targetAz = 0;
+    camCtrl.targetEl = 0;
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    camCtrl.dragging = true;
+    camCtrl.dragStartX = e.clientX;
+    camCtrl.dragStartY = e.clientY;
+    camCtrl.dragAz = camCtrl.targetAz;
+    camCtrl.dragEl = camCtrl.targetEl;
+  });
+  window.addEventListener("pointerup", (e) => {
+    const wasDrag = Math.hypot(e.clientX - camCtrl.dragStartX, e.clientY - camCtrl.dragStartY) > 6;
+    camCtrl.dragging = false;
+    if (!wasDrag && e.target === canvas) {
+      handle3DClick(e);
+    }
+  });
+}
 
-    // Autonomous playful hopping left <-> right across the composer top edge!
-    if (now >= phys.nextHopAt) {
-      const span = Math.max(40, b.maxX - b.minX);
-      // Pick a lively new spot at least 55px away along the composer rim
-      let targetX = b.minX + Math.random() * span;
-      if (Math.abs(targetX - phys.x) < 55) {
-        targetX = phys.x > b.minX + span * 0.5 ? b.minX + span * 0.18 : b.minX + span * 0.82;
+function handle3DClick(e) {
+  if (!camera || !scene) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNdc, camera);
+
+  // Check character hit
+  const targetMesh = actor.mode === "at_desk" ? deskMesh : walkMesh;
+  const hits = raycaster.intersectObject(targetMesh, false);
+  if (hits.length > 0) {
+    const uv = hits[0].uv;
+    const p = hits[0].point;
+    if (actor.mode !== "at_desk") {
+      // Clicked while walking -> happy pat + pause & sparkle burst!
+      state.patCount += 1;
+      state.affection += 2;
+      actor.pauseUntil = performance.now() + 900;
+      actor.popScale = 1.15;
+      spawn3DSpark(p.x, p.y + 0.18, p.z + 0.1, 0xff78bc, 8);
+      showBubble(pick(PAT_LINES), true);
+      renderStats();
+      scheduleSave();
+      return;
+    }
+    // At desk: check UV zone (top ears vs head vs face)
+    if (uv && uv.y > 0.72 && (uv.x < 0.36 || uv.x > 0.64)) {
+      // Poke cat ears!
+      state.earPokeCount += 1;
+      state.affection += 1;
+      actor.deskFrame = "surprised";
+      actor.popScale = 1.12;
+      spawn3DSpark(p.x, p.y + 0.1, p.z + 0.12, 0xffd269, 7);
+      showBubble(pick(EAR_LINES), false);
+      clearTimeout(idleRevertTimer);
+      idleRevertTimer = setTimeout(() => {
+        if (actor.mode === "at_desk") actor.deskFrame = "pout";
+        idleRevertTimer = setTimeout(() => {
+          if (actor.mode === "at_desk") actor.deskFrame = MOODS[state.mood]?.sprite || "typing_1";
+        }, 1700);
+      }, 850);
+    } else if (uv && uv.y > 0.62) {
+      // Pat head!
+      state.patCount += 1;
+      state.affection += 2;
+      actor.deskFrame = state.patCount % 3 === 0 ? "shy" : "wink";
+      actor.popScale = 1.14;
+      spawn3DSpark(p.x, p.y + 0.14, p.z + 0.12, 0xff78bc, 9);
+      showBubble(pick(PAT_LINES), true);
+      clearTimeout(idleRevertTimer);
+      idleRevertTimer = setTimeout(() => {
+        if (actor.mode === "at_desk") actor.deskFrame = MOODS[state.mood]?.sprite || "typing_1";
+      }, 2400);
+    } else {
+      // Poke cheek / cheer!
+      state.affection += 1;
+      actor.deskFrame = "typing_3";
+      actor.popScale = 1.14;
+      pressRandom3DKeys(4, true);
+      spawn3DSpark(p.x, p.y + 0.08, p.z + 0.12, 0x6be0ff, 9);
+      showBubble(pick(CHEEK_LINES), true);
+      clearTimeout(idleRevertTimer);
+      idleRevertTimer = setTimeout(() => {
+        if (actor.mode === "at_desk") actor.deskFrame = MOODS[state.mood]?.sprite || "typing_1";
+      }, 2100);
+    }
+    renderStats();
+    scheduleSave();
+    return;
+  }
+
+  // Also allow clicking directly on the 3D mechanical keyboard!
+  if (kbGroup) {
+    const kbHits = raycaster.intersectObjects(kbGroup.children, true);
+    if (kbHits.length > 0) {
+      pressRandom3DKeys(4, true);
+      state.keystrokeCount += 1;
+      showBubble("咔哒！你戳了本喵的 3D 发光机械键盘✦", true);
+      renderStats();
+      scheduleSave();
+    }
+  }
+}
+
+// ===========================================================
+// 3D Navigation Transitions (Walk to 3D Desk <-> Walk to Runway)
+// ===========================================================
+function walkToDesk(targetMood = "typing", customLine = null, autoReturn = true) {
+  clearTimeout(autoReturnTimer);
+  state.mood = targetMood;
+
+  if (actor.mode === "at_desk") {
+    actor.deskMood = targetMood;
+    actor.deskFrame = MOODS[targetMood]?.sprite || "typing_1";
+    actor.popScale = 1.12;
+    showBubble(customLine || pick(MOODS[targetMood]?.lines || SPEAK_WALK_LINES), true);
+    if (targetMood === "typing") {
+      pressRandom3DKeys(4, true);
+      if (autoReturn) scheduleAutoReturn();
+    }
+    renderStats();
+    scheduleSave();
+    return;
+  }
+
+  // Start smooth diagonal 3D bouncy walk across the floor straight to right-side 3D keyboard desk!
+  actor.mode = "walking_to_desk";
+  actor.deskMood = targetMood;
+  actor.targetX = DESK_POS.x;
+  actor.targetZ = DESK_POS.z;
+  actor.pauseUntil = 0;
+  walkMesh.visible = true;
+  deskMesh.visible = false;
+  showBubble(customLine || pick(SPEAK_WALK_LINES), true);
+  renderStats();
+  scheduleSave();
+
+  if (targetMood === "typing" && autoReturn) {
+    scheduleAutoReturn();
+  }
+}
+
+function scheduleAutoReturn() {
+  clearTimeout(autoReturnTimer);
+  autoReturnTimer = setTimeout(() => {
+    if (actor.mode === "at_desk" && state.mood === "typing") {
+      walkBackToRunway("敲完啦！本喵又蹦蹦跳跳走回聊天框前面逛街咯~");
+    }
+  }, 9500);
+}
+
+function walkBackToRunway(customLine = null) {
+  clearTimeout(autoReturnTimer);
+  state.mood = "walking";
+  showBubble(customLine || pick(MOODS.walking.lines), false);
+
+  if (actor.mode === "walking") {
+    actor.targetX = actor.x > 0 ? -0.75 : 0.45;
+    actor.targetZ = RUNWAY_Z;
+    actor.pauseUntil = 0;
+    renderStats();
+    scheduleSave();
+    return;
+  }
+
+  // Smoothly step out from behind the 3D desk and walk diagonally back to the front runway!
+  actor.x = DESK_POS.x - 0.15;
+  actor.z = DESK_POS.z + 0.1;
+  actor.targetX = -0.3 + Math.random() * 0.55;
+  actor.targetZ = RUNWAY_Z;
+  actor.mode = "walking_to_runway";
+  actor.pauseUntil = 0;
+  walkMesh.visible = true;
+  deskMesh.visible = false;
+  spawn3DSpark(DESK_POS.x, 0.55, DESK_POS.z + 0.2, 0x8a9bff, 5);
+  renderStats();
+  scheduleSave();
+}
+
+let prevTime = performance.now();
+function animate3D(now) {
+  requestAnimationFrame(animate3D);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+  const t = now * 0.001;
+
+  // 1. Smooth 3D camera parallax & orbit
+  camCtrl.az += (camCtrl.targetAz - camCtrl.az) * Math.min(1, dt * 6);
+  camCtrl.el += (camCtrl.targetEl - camCtrl.el) * Math.min(1, dt * 6);
+  const camR = 3.85;
+  const baseY = 1.44;
+  camera.position.x = Math.sin(camCtrl.az) * camR;
+  camera.position.z = Math.cos(camCtrl.az) * camR;
+  camera.position.y = baseY + camCtrl.el * 1.4;
+  camera.lookAt(0.12, 0.58, -0.05);
+
+  // 2. Actor movement & TRUE 4-frame bouncy walking cycle in 3D (x, y, z) space!
+  const walkFrames = ["walk_1", "walk_2", "walk_3", "walk_4"];
+  if (actor.mode === "walking" || actor.mode === "walking_to_desk" || actor.mode === "walking_to_runway") {
+    const dx = actor.targetX - actor.x;
+    const dz = actor.targetZ - actor.z;
+    const dist = Math.hypot(dx, dz);
+    const speed = actor.mode === "walking" ? 0.92 : 1.75; // brisk lively trot when heading to/from 3D keyboard!
+
+    if (now < actor.pauseUntil) {
+      // Cute idle pause on runway
+      setBillboardTex(walkMesh, "walk_1", actor.facing < 0);
+      walkMesh.position.set(actor.x, 0.51 + Math.sin(t * 3.5) * 0.015, actor.z);
+    } else if (dist > 0.04) {
+      const step = Math.min(dist, speed * dt);
+      actor.x += (dx / dist) * step;
+      actor.z += (dz / dist) * step;
+      if (Math.abs(dx) > 0.02) actor.facing = dx >= 0 ? 1 : -1;
+
+      // Advance true 4-frame alternating two-foot stride cycle!
+      const strideFreq = actor.mode === "walking" ? 6.8 : 9.5;
+      actor.stridePhase += dt * strideFreq;
+      actor.walkFrame = Math.floor(actor.stridePhase) % 4;
+      setBillboardTex(walkMesh, walkFrames[actor.walkFrame], actor.facing < 0);
+
+      // Gentle rhythmic bouncy step lift synced to stride (NOT weird high pogo jumping!)
+      const lift = Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 0.085;
+      walkMesh.position.set(actor.x, 0.51 + lift, actor.z);
+      shadowMesh.scale.setScalar(1 - lift * 1.4);
+    } else {
+      // Reached target!
+      if (actor.mode === "walking_to_desk") {
+        actor.mode = "at_desk";
+        walkMesh.visible = false;
+        deskMesh.visible = true;
+        actor.deskFrame = MOODS[actor.deskMood]?.sprite || "typing_1";
+        actor.popScale = 1.14;
+        setBillboardTex(deskMesh, actor.deskFrame, false);
+        spawn3DSpark(DESK_POS.x, 0.72, DESK_POS.z + 0.25, 0x72dcff, 10);
+        if (actor.deskMood === "typing") pressRandom3DKeys(4, true);
+        renderStats();
+      } else if (actor.mode === "walking_to_runway") {
+        actor.mode = "walking";
+        actor.pauseUntil = now + 700;
+        actor.targetX = -0.8 + Math.random() * 1.3;
+        actor.targetZ = RUNWAY_Z;
+        renderStats();
+      } else {
+        // Pick next playful stroll destination along the front runway above composer!
+        actor.pauseUntil = now + 1100 + Math.random() * 1400;
+        let nx = -1.05 + Math.random() * 1.75;
+        if (Math.abs(nx - actor.x) < 0.48) nx = actor.x > -0.15 ? -0.92 : 0.58;
+        actor.targetX = nx;
+        actor.targetZ = RUNWAY_Z + (Math.random() - 0.5) * 0.14;
       }
-      triggerSquash("crouch", 130);
-      phys.nextHopAt = now + 1500 + Math.random() * 1400;
-      setTimeout(() => {
-        if (actorMode !== "hopping" || phys.arcActive) return;
-        const dist = Math.abs(targetX - phys.x);
-        const peak = 52 + Math.min(44, dist * 0.26);
-        const dur = 430 + Math.min(200, dist * 0.7);
-        launchArc(targetX, 0, peak, dur, () => {
-          triggerSquash("land", 240);
-          const bb = getBounds();
-          spawnParticlesAtPx(phys.x, bb.rimY - 4, ["✦", "·"], 2);
-        });
-      }, 110);
     }
+
+    // Keep HD-2D billboard facing camera cleanly (NO awkward sideways cardboard rotation!)
+    walkMesh.quaternion.copy(camera.quaternion);
+    actor.popScale += (1 - actor.popScale) * Math.min(1, dt * 10);
+    walkMesh.scale.setScalar(actor.popScale);
+    shadowMesh.visible = true;
+    shadowMesh.position.set(actor.x, 0.008, actor.z);
+  } else if (actor.mode === "at_desk") {
+    // At right-side 3D keyboard desk!
+    walkMesh.visible = false;
+    deskMesh.visible = true;
+    shadowMesh.visible = false;
+
+    if (state.mood === "typing" && now - actor.lastDeskBeatAt > 250) {
+      actor.lastDeskBeatAt = now;
+      actor.deskBeat += 1;
+      if (actor.deskBeat % 7 === 0) {
+        actor.deskFrame = "typing_3";
+        pressRandom3DKeys(3, true);
+      } else {
+        actor.deskFrame = actor.deskBeat % 2 === 0 ? "typing_2" : "typing_1";
+        pressRandom3DKeys(2, false);
+      }
+    }
+    setBillboardTex(deskMesh, actor.deskFrame, false);
+    const bob = state.mood === "typing" ? Math.sin(t * 16) * 0.018 : Math.sin(t * 2.8) * 0.022;
+    deskMesh.position.set(DESK_POS.x, 0.86 + bob, DESK_POS.z);
+    deskMesh.quaternion.copy(camera.quaternion);
+    actor.popScale += (1 - actor.popScale) * Math.min(1, dt * 10);
+    deskMesh.scale.setScalar(actor.popScale);
   }
 
-  // Apply transforms to chibi DOM element
-  const chibi = $("chibiActor");
-  const shadow = $("chibiShadow");
-  if (chibi) {
-    chibi.style.left = `${phys.x}px`;
-    chibi.style.top = `${b.rimY + phys.y}px`;
-    chibi.style.transform = `translate(-50%, -94%) rotate(${phys.rot.toFixed(1)}deg) scale(${(phys.facing * phys.scaleX).toFixed(3)}, ${phys.scaleY.toFixed(3)})`;
+  // 3. Animate 3D mechanical keycaps physical depression + RGB glow decay!
+  for (const k of keycaps) {
+    if (k.press > 0.001) k.press = Math.max(0, k.press - dt * 5.2);
+    if (k.glow > 0.001) k.glow = Math.max(0, k.glow - dt * 2.4);
+    k.mesh.position.y = k.baseY - k.press * 0.026;
+    k.mesh.material.emissiveIntensity = 0.16 + k.glow * 1.35;
   }
-  if (shadow && actorMode !== "at_desk") {
-    const heightRatio = Math.max(0.32, 1 - Math.abs(phys.y) / 145);
-    shadow.style.left = `${phys.x}px`;
-    shadow.style.top = `${b.rimY}px`;
-    shadow.style.transform = `translate(-50%, -50%) scale(${heightRatio.toFixed(2)}, ${(heightRatio * 0.9).toFixed(2)})`;
-    shadow.style.opacity = String((0.36 * heightRatio).toFixed(2));
+  if (kbLight) {
+    kbLight.intensity += (1.1 - kbLight.intensity) * Math.min(1, dt * 5);
   }
 
-  requestAnimationFrame(tickPhysics);
+  // 4. Orbit real 3D faceted star crystals (passing IN FRONT OF & BEHIND character in true Z-depth!)
+  const orbitBoost = actor.mode === "at_desk" && state.mood === "typing" ? 1.55 : 1.0;
+  for (const c of crystals) {
+    const a = t * c.speed * orbitBoost + c.ph;
+    c.mesh.position.set(
+      c.cx + Math.cos(a) * c.rx,
+      c.cy + Math.sin(a * 1.4) * 0.14,
+      c.cz + Math.sin(a) * c.rz,
+    );
+    c.mesh.rotation.y = t * 1.4 + c.ph;
+    c.mesh.rotation.x = Math.sin(t * 0.9 + c.ph) * 0.35;
+  }
+
+  // 5. Drift ambient 3D stardust & rising 3D sparks
+  if (bgDust) {
+    bgDust.rotation.y = t * 0.04;
+  }
+  for (let i = burstSparks.length - 1; i >= 0; i--) {
+    const s = burstSparks[i];
+    s.life += dt;
+    if (s.life >= s.maxLife) {
+      scene.remove(s.mesh);
+      s.mesh.material.dispose();
+      burstSparks.splice(i, 1);
+      continue;
+    }
+    const p = s.life / s.maxLife;
+    s.mesh.position.x += s.vx * dt;
+    s.mesh.position.y += s.vy * dt;
+    s.mesh.position.z += s.vz * dt;
+    s.vy -= 0.45 * dt;
+    s.mesh.rotation.y += s.rotSpeed * dt;
+    s.mesh.rotation.z += s.rotSpeed * 0.6 * dt;
+    s.mesh.material.opacity = 1 - p * p;
+    s.mesh.scale.setScalar(1 - p * 0.4);
+  }
+
+  renderer.render(scene, camera);
 }
 
 // ===========================================================
-// Interactions (Touch + Typing + Speak-to-Leap!)
+// Typing, Sending, Mood & Pomodoro Controls
 // ===========================================================
-function onClickChibi() {
-  state.patCount += 1;
-  state.affection += 2;
-  const b = getBounds();
-  spawnParticlesAtPx(phys.x, b.rimY + phys.y - 52, ["♡", "✦", "✨", "♥"], 8);
-  showBubble(pick(PAT_LINES), true);
-  if (!phys.arcActive && actorMode === "hopping") {
-    // Happy little celebratory hop in place!
-    launchArc(phys.x, 0, 74, 420, () => triggerSquash("land", 220));
-  }
-  renderStats();
-  scheduleSave();
-}
-
-function onPatHead() {
-  state.patCount += 1;
-  state.affection += 2;
-  const b = getBounds();
-  const sp = state.patCount % 3 === 0 ? "shy" : "wink";
-  setDeskSprite(sp, "anim-pat");
-  spawnParticlesAtPx(b.deskX, b.rimY + b.deskY - 125, ["♡", "✦", "✨", "♥"], 7);
-  showBubble(pick(PAT_LINES), true);
-  renderStats();
-  scheduleSave();
-  clearTimeout(idleRevertTimer);
-  idleRevertTimer = setTimeout(() => {
-    if (actorMode === "at_desk") setDeskSprite(MOODS[state.mood]?.sprite || "typing_1");
-  }, 2400);
-}
-
-function onPokeEar(side) {
-  state.earPokeCount += 1;
-  state.affection += 1;
-  const b = getBounds();
-  setDeskSprite("surprised", "anim-poke");
-  spawnParticlesAtPx(b.deskX + (side === "left" ? -34 : 34), b.rimY + b.deskY - 140, ["⚡", "✦", "💢"], 6);
-  showBubble(pick(EAR_LINES), false);
-  renderStats();
-  scheduleSave();
-  clearTimeout(idleRevertTimer);
-  idleRevertTimer = setTimeout(() => {
-    if (actorMode === "at_desk") setDeskSprite("pout", "anim-pat");
-    idleRevertTimer = setTimeout(() => {
-      if (actorMode === "at_desk") setDeskSprite(MOODS[state.mood]?.sprite || "typing_1");
-    }, 1800);
-  }, 850);
-}
-
-function onPokeCheek() {
-  state.affection += 1;
-  const b = getBounds();
-  setDeskSprite("typing_3", "anim-burst");
-  spawnParticlesAtPx(b.deskX, b.rimY + b.deskY - 90, ["✦", "✨", "⭐", "♪"], 8);
-  showBubble(pick(CHEEK_LINES), true);
-  renderStats();
-  scheduleSave();
-  clearTimeout(idleRevertTimer);
-  idleRevertTimer = setTimeout(() => {
-    if (actorMode === "at_desk") setDeskSprite(MOODS[state.mood]?.sprite || "typing_1");
-  }, 2200);
-}
-
 function onKeystrokeReaction() {
   const now = Date.now();
   if (now - lastTypeTs > 3500) sessionCombo = 0;
@@ -633,37 +1047,25 @@ function onKeystrokeReaction() {
   if (state.keystrokeCount % 5 === 0) state.affection += 1;
   typeTimestamps.push(now);
 
-  const b = getBounds();
+  // Physically depress glowing 3D keycaps on every single keystroke!
+  pressRandom3DKeys(sessionCombo % 8 === 0 ? 3 : 1, sessionCombo % 8 === 0);
+
   const input = $("typingInput");
   const len = (input.value || "").length;
-
-  if (actorMode === "hopping") {
-    // Follow your typing right along the top edge of the composer with excited little hops!
-    const progress = Math.min(1, (len % 28) / 28);
-    const targetX = b.minX + (b.maxX - b.minX) * (0.12 + progress * 0.76);
-    if (!phys.arcActive) {
-      launchArc(targetX, 0, 42 + (sessionCombo % 3) * 10, 260, () => triggerSquash("land", 140));
-    }
-    spawnParticlesAtPx(phys.x, b.rimY - 18, ["✦", "♪", "·"], 2);
-    phys.nextHopAt = performance.now() + 1800;
-  } else if (actorMode === "at_desk") {
-    // Also react instantly if she's already at her keyboard!
+  if (actor.mode === "walking") {
+    // Cheerfully walk along front 3D runway following your typing progress!
+    const prog = Math.min(1, (len % 28) / 28);
+    actor.targetX = -1.0 + prog * 1.65;
+    actor.targetZ = RUNWAY_Z;
+    actor.pauseUntil = 0;
+  } else if (actor.mode === "at_desk") {
     clearTimeout(autoReturnTimer);
-    if (sessionCombo % 10 === 0) {
-      setDeskSprite("typing_3", "anim-burst");
-      spawnParticlesAtPx(b.deskX, b.rimY + b.deskY - 56, ["✦", "✨", "★", "♡"], 7);
-    } else {
-      setDeskSprite(sessionCombo % 2 === 0 ? "typing_2" : "typing_1", sessionCombo % 2 === 0 ? "anim-type-l" : "anim-type-r");
-      spawnParticlesAtPx(b.deskX + (sessionCombo % 2 === 0 ? -24 : 24), b.rimY + b.deskY - 38, ["✦", "·"], 2);
-    }
+    actor.deskFrame = sessionCombo % 10 === 0 ? "typing_3" : (sessionCombo % 2 === 0 ? "typing_2" : "typing_1");
+    actor.popScale = 1.07;
   }
 
-  for (const [threshold, line] of TYPE_MILESTONES) {
-    if (sessionCombo === threshold) {
-      showBubble(line, true);
-      break;
-    }
-  }
+  if (sessionCombo === 8) showBubble("哒哒哒~ 3D 键帽都跟着你的节奏亮起来了喵♪", true);
+  if (sessionCombo === 24) showBubble("连击 24+！按下 Enter 看我丝滑走去右侧敲键盘✦", true);
   renderStats();
   scheduleSave();
 }
@@ -672,23 +1074,16 @@ async function sendToConversation() {
   const input = $("typingInput");
   const text = (input.value || "").trim();
   if (!text) {
-    // Even if empty, let them test the cute leap animation if they tap Enter/Send? Better remind playfully!
-    showBubble("还没打字呢！随便敲一句话按 Enter，看本喵丝滑蹦去右边敲键盘✦");
-    if (actorMode === "hopping" && !phys.arcActive) {
-      launchArc(phys.x, 0, 62, 360, () => triggerSquash("land", 180));
-    }
+    showBubble("还没打字呢！敲一句按 Enter，看本喵蹦蹦跳跳走去右侧 3D 键盘敲码✦");
     return;
   }
 
-  // THE MAGIC MOMENT: User just spoke -> silky parabolic leap to right side & start vigorous keyboard typing!
-  leapToSideDesk("typing", pick(SPEAK_LEAP_LINES), true);
+  // Trigger smooth diagonal 3D bouncy walk to right-side 3D keyboard desk!
+  walkToDesk("typing", pick(SPEAK_WALK_LINES), true);
 
   if (canMessage) {
     try {
-      await app.sendMessage({
-        role: "user",
-        content: [{ type: "text", text }],
-      });
+      await app.sendMessage({ role: "user", content: [{ type: "text", text }] });
       state.sentCount += 1;
       state.affection += 3;
       input.value = "";
@@ -697,11 +1092,10 @@ async function sendToConversation() {
       scheduleSave();
       return;
     } catch (err) {
-      showBubble(`已蹦到桌前待命，但消息发送失败：${err?.message || "请重试"}`);
+      showBubble(`已走去桌边就位，但发送消息失败：${err?.message || "请重试"}`);
       return;
     }
   }
-  // Global preview fallback
   state.sentCount += 1;
   state.affection += 2;
   input.value = "";
@@ -716,16 +1110,10 @@ async function attachToContext() {
   if (!text || !canContext) return;
   try {
     await app.updateModelContext({
-      content: [
-        {
-          type: "text",
-          text,
-          _meta: { "com.google.antigravity/ui": { label: "哈基米便签" } },
-        },
-      ],
+      content: [{ type: "text", text, _meta: { "com.google.antigravity/ui": { label: "哈基米便签" } } }],
     });
     state.affection += 2;
-    leapToSideDesk("wink", "已经贴成下条消息的上下文胶囊啦！本喵随时准备干活✦", true);
+    walkToDesk("wink", "已经贴成下条消息的上下文胶囊啦！随时准备干活✦", true);
     renderStats();
     scheduleSave();
   } catch {
@@ -734,26 +1122,22 @@ async function attachToContext() {
 }
 
 function applyMood(moodKey, customLine = null) {
-  if (moodKey === "hopping") {
-    leapBackToRim(customLine);
+  if (moodKey === "walking" || moodKey === "hopping") {
+    walkBackToRunway(customLine);
     return;
   }
   const m = MOODS[moodKey] ? moodKey : "typing";
-  leapToSideDesk(m, customLine || pick(MOODS[m].lines), false);
+  walkToDesk(m, customLine || pick(MOODS[m].lines), false);
 }
 
 function autoGrowInput() {
   const el = $("typingInput");
   el.style.height = "auto";
-  el.style.height = `${Math.min(96, Math.max(40, el.scrollHeight))}px`;
-}
-
-function formatTime(sec) {
-  return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+  el.style.height = `${Math.min(92, Math.max(38, el.scrollHeight))}px`;
 }
 
 function updatePomoUI() {
-  $("pomoClock").textContent = formatTime(pomoLeft);
+  $("pomoClock").textContent = `${String(Math.floor(pomoLeft / 60)).padStart(2, "0")}:${String(pomoLeft % 60).padStart(2, "0")}`;
   $("pomoToggle").textContent = pomoRunning ? "暂停" : "专注";
   $("pomoToggle").classList.toggle("running", pomoRunning);
 }
@@ -762,11 +1146,11 @@ function togglePomo() {
   if (pomoRunning) {
     pomoRunning = false;
     clearInterval(pomoInterval);
-    leapBackToRim("休息一下眼睛吧，哈基米跳回框上陪你伸懒腰~");
+    walkBackToRunway("休息一下眼睛吧，本喵走回前排陪你伸懒腰~");
   } else {
     if (pomoLeft <= 0) pomoLeft = pomoTotal;
     pomoRunning = true;
-    leapToSideDesk("focused", "25 分钟专注陪肝开始！期间本喵在右侧全程护航✦", false);
+    walkToDesk("focused", "25 分钟专注陪肝开始！我在 3D 桌前全程护航✦", false);
     pomoInterval = setInterval(() => {
       pomoLeft -= 1;
       if (pomoLeft <= 0) {
@@ -774,35 +1158,12 @@ function togglePomo() {
         pomoRunning = false;
         clearInterval(pomoInterval);
         state.affection += 10;
-        leapToSideDesk("typing", "专注达成！！亲密度 +10，快喝口水休息下喵✦", true);
+        walkToDesk("typing", "专注达成！！亲密度 +10，快喝口水休息下喵✦", true);
       }
       updatePomoUI();
     }, 1000);
   }
   updatePomoUI();
-}
-
-function resetPomo() {
-  pomoRunning = false;
-  clearInterval(pomoInterval);
-  pomoLeft = pomoTotal;
-  updatePomoUI();
-}
-
-function applyPayload(sc) {
-  if (!sc || typeof sc !== "object") return;
-  if (typeof sc.affection === "number") state.affection = sc.affection;
-  if (typeof sc.patCount === "number") state.patCount = sc.patCount;
-  if (typeof sc.earPokeCount === "number") state.earPokeCount = sc.earPokeCount;
-  if (typeof sc.keystrokeCount === "number") state.keystrokeCount = sc.keystrokeCount;
-  if (typeof sc.sentCount === "number") state.sentCount = sc.sentCount;
-  const m = sc.mood && MOODS[sc.mood] ? sc.mood : "hopping";
-  if (m === "hopping") {
-    leapBackToRim(sc.note || null);
-  } else {
-    leapToSideDesk(m, sc.note || null, m === "typing");
-  }
-  renderStats();
 }
 
 function bindUI() {
@@ -818,20 +1179,11 @@ function bindUI() {
     bar.appendChild(btn);
   }
 
-  $("chibiImg").src = SPRITES.chibi_hop || "";
-  $("deskImg").src = SPRITES.typing_1 || "";
-
-  $("chibiActor").addEventListener("click", onClickChibi);
-  $("zoneHead").addEventListener("click", onPatHead);
-  $("zoneEarL").addEventListener("click", () => onPokeEar("left"));
-  $("zoneEarR").addEventListener("click", () => onPokeEar("right"));
-  $("zoneCheek").addEventListener("click", onPokeCheek);
-
-  $("leapDemoBtn").addEventListener("click", () => {
-    if (actorMode === "at_desk" || actorMode === "leaping_to_desk") {
-      leapBackToRim("咻——我又蹦回聊天框顶上啦♪");
+  $("walkToggleBtn").addEventListener("click", () => {
+    if (actor.mode === "at_desk" || actor.mode === "walking_to_desk") {
+      walkBackToRunway("哒哒哒~ 我又蹦蹦跳跳走回来啦♪");
     } else {
-      leapToSideDesk("typing", pick(SPEAK_LEAP_LINES), true);
+      walkToDesk("typing", pick(SPEAK_WALK_LINES), true);
     }
   });
 
@@ -850,42 +1202,60 @@ function bindUI() {
   $("sendBtn").addEventListener("click", sendToConversation);
   $("ctxBtn").addEventListener("click", attachToContext);
   $("pomoToggle").addEventListener("click", togglePomo);
-  $("pomoReset").addEventListener("click", resetPomo);
+  $("pomoReset").addEventListener("click", () => {
+    pomoRunning = false;
+    clearInterval(pomoInterval);
+    pomoLeft = pomoTotal;
+    updatePomoUI();
+  });
 }
 
 app.ontoolinput = ({ arguments: args }) => {
-  if (args?.mood && MOODS[args.mood]) {
-    state.mood = args.mood;
+  if (args?.mood) {
+    state.mood = args.mood === "hopping" ? "walking" : args.mood;
   }
 };
 
 app.ontoolresult = (result) => {
-  if (result?.structuredContent) {
-    applyPayload(result.structuredContent);
+  const sc = result?.structuredContent;
+  if (!sc) return;
+  if (typeof sc.affection === "number") state.affection = sc.affection;
+  if (typeof sc.patCount === "number") state.patCount = sc.patCount;
+  if (typeof sc.earPokeCount === "number") state.earPokeCount = sc.earPokeCount;
+  if (typeof sc.keystrokeCount === "number") state.keystrokeCount = sc.keystrokeCount;
+  if (typeof sc.sentCount === "number") state.sentCount = sc.sentCount;
+  const m = sc.mood === "hopping" ? "walking" : (sc.mood || "walking");
+  if (m === "walking") {
+    walkBackToRunway(sc.note || null);
+  } else {
+    walkToDesk(m, sc.note || null, m === "typing");
   }
+  renderStats();
 };
 
 app.onhostcontextchanged = (ctx) => {
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
+  if (ctx?.theme) {
+    applyDocumentTheme(ctx.theme);
+    apply3DTheme(ctx.theme === "light");
+  }
   if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
 };
 
 async function boot() {
   bindUI();
-  setDeskVisible(false);
-  const b = getBounds();
-  phys.x = (b.minX + b.maxX) * 0.42;
-  phys.y = 0;
-  phys.nextHopAt = performance.now() + 900;
-  showBubble(pick(MOODS.hopping.lines), true);
+  initThreeStage();
+  showBubble(pick(MOODS.walking.lines), true);
   updatePomoUI();
   renderStats();
-  requestAnimationFrame(tickPhysics);
+  requestAnimationFrame(animate3D);
 
   try {
     await app.connect();
     const ctx = app.getHostContext();
-    if (ctx?.theme) applyDocumentTheme(ctx.theme);
+    if (ctx?.theme) {
+      applyDocumentTheme(ctx.theme);
+      apply3DTheme(ctx.theme === "light");
+    }
     if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
 
     const caps = app.getHostCapabilities() || {};
@@ -893,20 +1263,13 @@ async function boot() {
     canContext = Boolean(caps.updateModelContext);
 
     $("sendBtn").style.display = "inline-flex";
-    $("sendBtn").textContent = canMessage ? "说话并发送 ↵" : "说话看她起跳 ↵";
+    $("sendBtn").textContent = canMessage ? "说话并发送 ↵" : "说话看她走去敲码 ↵";
     $("ctxBtn").style.display = canContext ? "inline-flex" : "none";
-    $("typingInput").placeholder = canMessage
-      ? "跟哈基米说话（按 Enter 发出，她立刻丝滑蹦去右边敲键盘！）"
-      : "在这里敲一句按 Enter，看哈基米丝滑蹦到右侧敲键盘✦";
 
     if (caps.serverTools) {
-      const res = await app.callServerTool({
-        name: "hajimi_get_state",
-        arguments: {},
-      });
-      if (res?.structuredContent) {
-        // Default opening in lively hopping mode unless explicitly overridden by tool result!
-        const sc = res.structuredContent;
+      const res = await app.callServerTool({ name: "hajimi_get_state", arguments: {} });
+      const sc = res?.structuredContent;
+      if (sc) {
         if (typeof sc.affection === "number") state.affection = sc.affection;
         if (typeof sc.patCount === "number") state.patCount = sc.patCount;
         if (typeof sc.earPokeCount === "number") state.earPokeCount = sc.earPokeCount;
