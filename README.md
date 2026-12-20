@@ -2,6 +2,17 @@
 
 一套为 **Google Antigravity** 打造的深浅双色二次元动态主题插件（支持深色星夜 / 浅色晴空自动成对切换，以及基于官方生命周期钩子的多状态情绪联动）。
 
+## 效果预览
+
+### 浅色模式 · 晴空观景窗（Light Mode）
+![Light Mode Demo](./docs/demo-light.gif)
+
+### 深色模式 · 星夜观景窗（Dark Mode）
+![Dark Mode Demo](./docs/demo-dark.gif)
+
+### 首页昼夜联动壁纸（Home · Light / Dark）
+![Home Day and Night Preview](./docs/home-day-night.png)
+
 ## 特性一览
 
 - **深浅双色统一场景集（16:10 Retina 高清）**
