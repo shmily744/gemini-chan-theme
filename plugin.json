@@ -1,0 +1,12 @@
+{
+  "name": "hajimi-gemini-theme",
+  "displayName": "哈基米猫娘 (Gemini)",
+  "description": "基于 ZipZipPipe（胖次狐）原设打造的 Gemini 哈基米猫娘深浅双色 2K 动态主题与可互动侧边栏伴侣：2560×1440 动态敲键盘壁纸、8 种原版表情摸头/戳耳与实时打字共振。",
+  "logo": "assets/logo.svg",
+  "version": "2.1.0",
+  "suggestedPrompts": [
+    "打开侧边栏的哈基米猫娘伴侣陪我写代码",
+    "让哈基米猫娘切换成开心 Wink 表情给我加加油",
+    "把哈基米猫娘切换成 429 委屈猫表情安抚一下"
+  ]
+}

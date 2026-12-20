@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="20%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#22306E"/>
+      <stop offset="52%" stop-color="#3B2E7A"/>
+      <stop offset="100%" stop-color="#191B38"/>
+    </linearGradient>
+    <linearGradient id="earGradL" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#4B8BFF"/>
+      <stop offset="58%" stop-color="#7E6BFF"/>
+      <stop offset="100%" stop-color="#C678FF"/>
+    </linearGradient>
+    <linearGradient id="earGradR" x1="85%" y1="0%" x2="15%" y2="100%">
+      <stop offset="0%" stop-color="#5B8BFF"/>
+      <stop offset="55%" stop-color="#9A72FF"/>
+      <stop offset="100%" stop-color="#FF7DB8"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7CC2FF"/>
+      <stop offset="50%" stop-color="#B08CFF"/>
+      <stop offset="100%" stop-color="#FF88BE"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#D7E8FF"/>
+      <stop offset="100%" stop-color="#E7C8FF"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#8FA8FF" stop-opacity="0.42"/>
+      <stop offset="65%" stop-color="#9E7BFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#9E7BFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Cat ears (baked within ~10% margin: y >= 26, x in [28, 228]) -->
+  <path d="M58 124 L48 44 C47 36 55 31 62 35 L114 74 Z" fill="url(#earGradL)" stroke="#E5ECFF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 108 L58 55 L97 82 Z" fill="#FF98C7" fill-opacity="0.72"/>
+
+  <path d="M198 124 L208 44 C209 36 201 31 194 35 L142 74 Z" fill="url(#earGradR)" stroke="#FFE8F4" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M192 108 L198 55 L159 82 Z" fill="#FFB3D6" fill-opacity="0.72"/>
+
+  <!-- Main emblem circle -->
+  <circle cx="128" cy="144" r="82" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="6"/>
+  <circle cx="128" cy="144" r="72" fill="url(#halo)"/>
+
+  <!-- Gemini four-pointed star centerpiece -->
+  <path d="M128 84 C132 122 146 136 184 140 C146 144 132 158 128 196 C124 158 110 144 72 140 C110 136 124 122 128 84 Z"
+        fill="url(#starGrad)"/>
+
+  <!-- Heterochromia sparkle accents: left amber-gold, right rose-magenta -->
+  <path d="M84 166 C85.8 175 89 178.2 98 180 C89 181.8 85.8 185 84 194 C82.2 185 79 181.8 70 180 C79 178.2 82.2 175 84 166 Z"
+        fill="#F8C55E"/>
+  <path d="M172 166 C173.8 175 177 178.2 186 180 C177 181.8 173.8 185 172 194 C170.2 185 167 181.8 158 180 C167 178.2 170.2 175 172 166 Z"
+        fill="#FF6BA9"/>
+
+  <!-- Subtle cute cat nose & whisker glints -->
+  <circle cx="128" cy="140" r="5" fill="#7CC2FF" fill-opacity="0.9"/>
+  <circle cx="94" cy="108" r="3.5" fill="#79BAFF" fill-opacity="0.85"/>
+  <circle cx="164" cy="110" r="3" fill="#FF8AC2" fill-opacity="0.85"/>
+</svg>
