@@ -1,6 +1,8 @@
-# 哈基米猫娘 — Antigravity UI Theme Plugin
+# Gemini-chan Theme for Antigravity
 
-一套为 **Google Antigravity** 打造的深浅双色二次元动态主题插件（支持深色星夜 / 浅色晴空自动成对切换，以及基于官方生命周期钩子的多状态情绪联动）。
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-ff6fb5.svg)](./LICENSE)
+
+一套为 **Google Antigravity** 打造的 **Gemini 娘（Gemini-chan）** 深浅双色动态交互主题插件：3.2K Retina 观星台昼夜 / 四时段场景、星光元素周期表模型彩蛋、官方生命周期钩子情绪联动，以及遵循 MITNC-1.0 的「选 Claude 难为情拒绝但尊重你」专属彩蛋。
 
 ## 效果预览
 
@@ -10,26 +12,23 @@
 ### 深色模式 · 星夜观景窗（Dark Mode）
 ![Dark Mode Demo](./docs/demo-dark.gif)
 
-### 首页昼夜联动壁纸（Home · Light / Dark）
+### 首页昼夜联动壁纸 · 星光元素周期表观星台（Home · Light / Dark）
 ![Home Day and Night Preview](./docs/home-day-night.png)
 
 ## 特性一览
 
-- **深浅双色统一场景集（16:10 Retina 高清）**
-  - **浅色模式（晴空观景窗）**：柔和晴空拱窗、白纱与窗台光影，左侧 55% 平滑融入 `#F1F5FC` 雾白阅读底色，右侧人物自然落座窗台不压正文。
-  - **深色模式（星夜观景窗）**：同一扇窗的月夜星空与微光窗台，左侧平滑融入 `#0E1020` 深靛阅读底色。
-  - 全部正文、按钮、状态色与 18 项 Prism 语法高亮均通过 **WCAG AA（>= 4.99:1）** 对比度校验。
-- **输入框顶边安静陪伴小人**
-  - 贴合输入框上沿、不遮正文，平时绝大部分时间安静站姿慢呼吸并轮换磨砂小文（`密切关注中…`、`在看什么呢~`、`慢慢写，我看着呢`、`随时待命喵`），偶尔轻快漫步换位。
-- **官方 `hooks.json` 生命周期联动（零侧边栏、不修改客户端）**
-  - 监听 `SessionStart`、`PreInvocation`、`PreToolUse`、`PostToolUse` 与 `Stop` 钩子：
-    - 常规开发 / 写代码 / 跑命令 → 右侧切换 **5 帧动态敲发光键盘**（`正在帮你敲代码…`）
-    - 读文件 / 查资料 / 排查报错 → 右侧切换 **认真查阅**（`认真查阅分析中…`）
-    - 夸奖 / 感谢 → 右侧切换 **害羞脸红**（`嘿嘿，被夸啦~`）
-    - 吐槽 / 工具报错 / 中途停止 → 右侧切换 **鼓腮卖萌**（`咦，马上调整！`）
-    - 惊叹 / 调用子代理 → 右侧切换 **惊讶**（`哇，发现了什么！`）
-    - 异常终止 → 右侧切换 **委屈猫**（`呜…刚才出错啦…`）
-    - 回复完成 → 回到右侧 **2 帧自然眨眼微笑待机**＋框顶安静小人。
+- **3.2K Retina 观景窗与四时段天光（`3200×2000`，16:10）**
+  - **阅读区高对比度保护**：左侧 64% 平滑融入纯净主题底色（暗色 `#0E1020` / 亮色 `#F1F5FC`），夜间模式柔和压暗窗纱与云层高光，正文白字、灰字思考链与 18 项 Prism 语法高亮均通过 **WCAG AA（>= 4.99:1）** 校验。
+  - **四时段自然天光**：清晨朝霞、白昼晴空、新海诚橘粉 / 紫粉暮色晚霞、星月夜空与深夜暖黄台灯随本地时间自动流转，同时无缝跟随 macOS 系统深浅外观。
+- **元素周期表模型感知与「选 Claude 难为情拒绝」彩蛋**
+  - **首页 118 元素玻璃蚀刻壁纸**：完整 18 列现代元素周期表柔和蚀刻于首页左上空区，Antigravity 模型元素（`H`、`He`、`C`、`Ne`、`Ar`、`Ge`、`Kr`、`Xe`、`Au`）按真实光谱色微光点亮，星轨指向观星台中的 Gemini 娘。
+  - **框顶单胶囊模型元素标注**：输入栏上方仅保留一只安静陪伴小人与极简单胶囊（零多余方块、不遮挡消息操作栏），自动按当前模型亮起元素光谱前缀（如 `✦ Ne · 正在改 react.py 喵~`）。
+  - **选 Claude 难为情拒绝（但尊重用户）**：检测到切换到 Claude 系列模型时，Gemini 娘会自动切为委屈害羞表情与气泡（`唔…选 Claude 我会难为情的啦… 不过尊重你哦，在窗边等你回来 >_<`），**绝不拦截任何对话或工具执行**；切回元素家族模型时立刻元气复活欢迎回来。
+- **官方 `hooks.json` 实时交互联动（零常驻侧边栏、不修改客户端）**
+  - **动态上下文小气泡**：实时识别编辑/阅读的文件名、测试运行与通过（`测试全绿通过！好耶！`）、`git push`、网页检索、子代理调度、多轮攻坚以及多次报错后修复的**绝地翻盘**庆祝。
+  - **右侧大立绘多状态反应**：5 帧动态敲发光键盘、认真查阅、害羞脸红、鼓腮卖萌、惊讶、委屈猫、Claude 难为情躲窗边与 2 帧自然眨眼待机。
+  - **轻风铃音效与长任务桌面通知**：内置 5 条柔和八音盒/风铃 `.wav`，默认开启 `23:00–08:00` 夜间勿扰；白天长任务（≥15s）完成自动轻响并推送 macOS 通知。
+  - **好感度养成与 `/hajimi` 交互技能**：支持 `摸摸头`、`投喂小鱼干`、4 套性格（`sweet` / `tsundere` / `architect` / `zen`）、温柔番茄钟久坐提醒、四时段场景预览与可选双轨语伴（默认关闭，零上下文污染）。
 
 ## 安装与启用
 
@@ -40,10 +39,20 @@ git clone git@github.com:xuhao1/hajimi-gemini-theme.git ~/.gemini/config/plugins
 ```
 
 随后在 Antigravity 客户端中：
-1. 打开 **Customizations / Plugins → 哈基米猫娘**，在 **Themes** 卡片点击 **Apply**；
-2. 或随时在 **Settings > Appearance > Preset** 中选择 `哈基米猫娘`（切换系统深浅外观时自动联动），也可随时一键恢复 `Default`。
+1. 打开 **Customizations / Plugins**，在对应主题卡片点击 **Apply**；
+2. 在 **Settings > Appearance** 将外观设为 **System**（跟随系统），并选择本主题 Preset，即可在昼夜双套主题间自动切换；随时可一键恢复 `Default`。
 
-## 版本与致谢
+### 常用 `/hajimi` 指令
 
-- 详细署名与授权说明见 [CREDITS.md](./CREDITS.md)。
-- 角色原设归 **ZipZipPipe（胖次狐）** 所有，表情切片整理自开源项目 `lmy414/ai-chan-sheets`（CC BY-NC-SA 4.0）。本仓库为个人非商用二次创作主题。
+- `/hajimi` — 查看今日战报、好感度等级与已解锁元素
+- `/hajimi pat` / `/hajimi feed 小鱼干` — 互动摸头 / 投喂（或直接在聊天里说「摸摸头」「投喂小鱼干」）
+- `/hajimi scene auto|dawn|day|sunset|night|latenight` — 随时预览任意时段花房
+- `/hajimi element auto|H|He|C|Ne|Ar|Ge|Au|Claude` — 预览指定模型元素或 Claude 难为情反应
+- `/hajimi personality sweet|tsundere|architect|zen` — 切换气泡文案性格
+- `/hajimi sound done|success|alert|purr_chime|levelup` — 试听内置轻风铃音效
+- `/hajimi persona on|off` — 开启或关闭轻量猫娘语伴（默认 `off`）
+
+## 许可证与致谢（License & Credits）
+
+- **代码、主题配置、脚本、钩子与技能**：采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）。
+- **角色美术署名与二次创作说明**：详见 [CREDITS.md](./CREDITS.md)。角色原设归 **ZipZipPipe（胖次狐）** 所有，表情切片整理自开源项目 `lmy414/ai-chan-sheets`（CC BY-NC-SA 4.0）；相关衍生美术素材继续遵循原作者非商用共享协议。

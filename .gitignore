@@ -2,3 +2,6 @@ mcp/node_modules/
 mcp/.data/
 .DS_Store
 .state/
+assets/cols/live-*.svg
+__pycache__/
+*.pyc

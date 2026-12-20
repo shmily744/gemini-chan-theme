@@ -1,7 +1,7 @@
 {
   "name": "hajimi-gemini-theme",
   "displayName": "哈基米猫娘",
-  "description": "哈基米猫娘深浅双色动态主题：蓝紫星光配色、粉金异瞳高亮、2K 动态首页壁纸，以及聊天页丰富多幕动作陪伴壁纸。",
+  "description": "哈基米猫娘深浅双色动态交互主题：3.2K Retina 元素周期表星光观星台壁纸、四时段天光、模型元素感知框顶微件、动态上下文气泡、好感度养成与轻提示音。",
   "logo": "assets/logo.svg",
-  "version": "3.4.1"
+  "version": "4.0.0"
 }

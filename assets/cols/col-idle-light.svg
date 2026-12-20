@@ -1,29 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
   <style>
     @keyframes calmX {
-      0%, 36%   { transform: translateX(260px); }
-      47%, 86%  { transform: translateX(620px); }
-      97%, 100% { transform: translateX(260px); }
+      0%, 36%   { transform: translateX(380px); }
+      47%, 86%  { transform: translateX(660px); }
+      97%, 100% { transform: translateX(380px); }
     }
-    .calm-x { transform: translateX(260px); animation: calmX 36s ease-in-out infinite; }
-
+    .calm-x { transform: translateX(380px); animation: calmX 36s ease-in-out infinite; }
     @keyframes calmFace {
       0%, 46.9%   { transform: scaleX(1); }
       47.0%, 96.9% { transform: scaleX(-1); }
       97.0%, 100% { transform: scaleX(1); }
     }
     .calm-face { transform-box: view-box; transform-origin: 0px 836px; animation: calmFace 36s steps(1) infinite; }
-
-    /* Ultra-gentle calm breathing when still (2px); soft 4px stride only during the brief strolls */
     @keyframes calmBreathe { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }
     .calm-breathe { animation: calmBreathe 3.4s ease-in-out infinite; }
-
-    /* Show still standing sprite 78% of the time; show 4-frame gentle walk ONLY during 36..47% and 86..97%! */
+    @keyframes starPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+    .st-dot { animation: starPulse 2.0s ease-in-out infinite; }
     @keyframes stillVis { 0%, 35.9%, 47.1%, 85.9%, 97.1%, 100% { opacity: 1; } 36.0%, 47.0%, 86.0%, 97.0% { opacity: 0; } }
     @keyframes walkVis  { 0%, 35.9%, 47.1%, 85.9%, 97.1%, 100% { opacity: 0; } 36.0%, 47.0%, 86.0%, 97.0% { opacity: 1; } }
     .still-g { opacity: 1; animation: stillVis 36s steps(1) infinite; }
     .walk-g  { opacity: 0; animation: walkVis 36s steps(1) infinite; }
-
     @keyframes wf1 { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: 0; } }
     @keyframes wf2 { 0%, 24.9% { opacity: 0; } 25%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
     @keyframes wf3 { 0%, 49.9% { opacity: 0; } 50%, 74.9% { opacity: 1; } 75%, 100% { opacity: 0; } }
@@ -32,8 +28,6 @@
     .w2 { opacity: 0; animation: wf2 0.68s steps(1) infinite; }
     .w3 { opacity: 0; animation: wf3 0.68s steps(1) infinite; }
     .w4 { opacity: 0; animation: wf4 0.68s steps(1) infinite; }
-
-    /* Smoothly cycling cute status caption bubbles right above her head while resting calmly */
     @keyframes cap1 { 0%, 2% { opacity: 0; } 4%, 17% { opacity: 1; } 19%, 100% { opacity: 0; } }
     @keyframes cap2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
     @keyframes cap3 { 0%, 48% { opacity: 0; } 50%, 66% { opacity: 1; } 68%, 100% { opacity: 0; } }
@@ -42,46 +36,47 @@
     .cap2 { opacity: 0; animation: cap2 36s ease-in-out infinite; }
     .cap3 { opacity: 0; animation: cap3 36s ease-in-out infinite; }
     .cap4 { opacity: 0; animation: cap4 36s ease-in-out infinite; }
-    .cap-txt {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
-      font-size: 11.5px;
-      font-weight: 500;
-      fill: #1C2244;
-    }
+    .cap-txt { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.2px; font-weight: 500; fill: #1C2244; }
+    .el-tag  { font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.5px; font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
-      .calm-x, .calm-face, .calm-breathe, .still-g, .walk-g, .w1, .w2, .w3, .w4, .cap1, .cap2, .cap3, .cap4 { animation: none !important; }
+      .calm-x, .calm-face, .calm-breathe, .st-dot, .still-g, .walk-g, .w1, .w2, .w3, .w4, .cap1, .cap2, .cap3, .cap4 { animation: none !important; }
       .still-g, .cap1 { opacity: 1 !important; }
       .walk-g, .cap2, .cap3, .cap4 { opacity: 0 !important; }
     }
   </style>
   <defs>
-    <path id="s4" d="M0,-4.5 C0.7,-1.1 1.1,-0.7 4.5,0 C1.1,0.7 0.7,1.1 0,4.5 C-0.7,1.1 -1.1,0.7 -4.5,0 C-1.1,-0.7 -0.7,-1.1 0,-4.5 Z"/>
+    <path id="s4" d="M0,-4.2 C0.65,-1.0 1.0,-0.65 4.2,0 C1.0,0.65 0.65,1.0 0,4.2 C-0.65,1.0 -1.0,0.65 -4.2,0 C-1.0,-0.65 -0.65,-1.0 0,-4.2 Z"/>
   </defs>
   <g class="calm-x">
     <ellipse cx="0" cy="836" rx="22" ry="4" fill="#4A59A8" opacity="0.16"/>
-
-    <!-- Mini status caption pills right above her head (stay upright regardless of facing!) -->
     <g class="cap1">
-      <rect x="-56" y="722" width="112" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.90" stroke="#5A6AE6" stroke-opacity="0.45" stroke-width="1"/>
-      <use href="#s4" x="-43" y="734" fill="#525EE6"/>
-      <text class="cap-txt" x="-33" y="738">密切关注中…</text>
+      <rect x="40" y="804" width="175" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.93" stroke="#5A6AE6" stroke-opacity="0.48" stroke-width="1"/>
+      <polygon points="41,812 41,819 34,816" fill="#FFFFFF" fill-opacity="0.93"/>
+      <g class="st-dot"><use href="#s4" x="52" y="815" fill="#FF6FB5"/></g>
+      <text class="el-tag" x="62" y="818.8" fill="#C42573">Ne</text>
+      <text class="cap-txt" x="83" y="818.8">· 早安呀，今天也要加油~</text>
     </g>
     <g class="cap2">
-      <rect x="-54" y="722" width="108" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.90" stroke="#5A6AE6" stroke-opacity="0.45" stroke-width="1"/>
-      <use href="#s4" x="-41" y="734" fill="#525EE6"/>
-      <text class="cap-txt" x="-31" y="738">在看什么呢~</text>
+      <rect x="40" y="804" width="147" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.93" stroke="#5A6AE6" stroke-opacity="0.48" stroke-width="1"/>
+      <polygon points="41,812 41,819 34,816" fill="#FFFFFF" fill-opacity="0.93"/>
+      <g class="st-dot"><use href="#s4" x="52" y="815" fill="#FF6FB5"/></g>
+      <text class="el-tag" x="62" y="818.8" fill="#C42573">Ne</text>
+      <text class="cap-txt" x="83" y="818.8">· 喝杯热咖啡再写喵</text>
     </g>
     <g class="cap3">
-      <rect x="-64" y="722" width="128" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.90" stroke="#5A6AE6" stroke-opacity="0.45" stroke-width="1"/>
-      <use href="#s4" x="-51" y="734" fill="#525EE6"/>
-      <text class="cap-txt" x="-41" y="738">慢慢写，我看着呢</text>
+      <rect x="-170" y="804" width="130" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.93" stroke="#5A6AE6" stroke-opacity="0.48" stroke-width="1"/>
+      <polygon points="-41,812 -41,819 -34,816" fill="#FFFFFF" fill-opacity="0.93"/>
+      <g class="st-dot"><use href="#s4" x="-158" y="815" fill="#FF6FB5"/></g>
+      <text class="el-tag" x="-148" y="818.8" fill="#C42573">Ne</text>
+      <text class="cap-txt" x="-127" y="818.8">· 晨光真温柔呢~</text>
     </g>
     <g class="cap4">
-      <rect x="-52" y="722" width="104" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.90" stroke="#5A6AE6" stroke-opacity="0.45" stroke-width="1"/>
-      <use href="#s4" x="-39" y="734" fill="#525EE6"/>
-      <text class="cap-txt" x="-29" y="738">随时待命喵</text>
+      <rect x="-153" y="804" width="113" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.93" stroke="#5A6AE6" stroke-opacity="0.48" stroke-width="1"/>
+      <polygon points="-41,812 -41,819 -34,816" fill="#FFFFFF" fill-opacity="0.93"/>
+      <g class="st-dot"><use href="#s4" x="-141" y="815" fill="#FF6FB5"/></g>
+      <text class="el-tag" x="-131" y="818.8" fill="#C42573">Ne</text>
+      <text class="cap-txt" x="-110" y="818.8">· 随时待命喵</text>
     </g>
-
     <g class="calm-breathe">
       <g class="calm-face">
         <g class="still-g">

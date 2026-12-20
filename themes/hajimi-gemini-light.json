@@ -49,7 +49,7 @@
       "opacity": 1
     },
     "chat": {
-      "src": "assets/states/chat-idle-light.webp",
+      "src": "assets/states/chat-idle-dawn-light.webp",
       "rendering": "auto",
       "opacity": 1
     },
