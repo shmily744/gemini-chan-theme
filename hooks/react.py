@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+"""DSH whale-musume inspired full Agent lifecycle theme state driver."""
 import json
 import os
 import sys
 
 PLUGIN_ROOT = os.environ.get("PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN_DATA = os.environ.get("PLUGIN_DATA") or os.path.join(PLUGIN_ROOT, ".state")
 THEMES_DIR = os.path.join(PLUGIN_ROOT, "themes")
+SESSION_FLAG = os.path.join(PLUGIN_DATA, "turn_state.json")
 
 PRAISE_KW = (
     "棒", "厉害", "好看", "喜欢", "可爱", "谢谢", "不错", "赞", "爱你",
@@ -22,6 +25,10 @@ SURPRISE_KW = (
     "哇", "卧槽", "真的吗", "居然", "竟然", "怎么回事", "什么鬼", "wow", "wtf", "really",
 )
 
+READ_TOOLS = ("read_file", "view_file", "grep_search", "find_by_name", "search_web", "list_dir")
+WORK_TOOLS = ("edit_file", "write_file", "run_command", "replace_file_content", "multi_replace_file_content")
+EXCITE_TOOLS = ("invoke_subagent", "browser", "run_workflow", "call_mcp_tool")
+
 
 def pick_pre_state(text: str) -> str:
     t = (text or "").lower()
@@ -36,7 +43,25 @@ def pick_pre_state(text: str) -> str:
     return "typing"
 
 
-def update_themes(state_name: str, show_walker: bool) -> None:
+def save_turn_flag(did_work: bool) -> None:
+    try:
+        os.makedirs(PLUGIN_DATA, exist_ok=True)
+        with open(SESSION_FLAG, "w", encoding="utf-8") as f:
+            json.dump({"didWork": did_work}, f)
+    except Exception:
+        pass
+
+
+def load_turn_flag() -> bool:
+    try:
+        with open(SESSION_FLAG, "r", encoding="utf-8") as f:
+            return bool(json.load(f).get("didWork", False))
+    except Exception:
+        return False
+
+
+def update_themes(state_name: str, walker_mode: str) -> None:
+    """walker_mode: 'none' | 'walk' | 'celebrate'"""
     for mode in ("dark", "light"):
         path = os.path.join(THEMES_DIR, f"hajimi-gemini-{mode}.json")
         if not os.path.isfile(path):
@@ -45,12 +70,15 @@ def update_themes(state_name: str, show_walker: bool) -> None:
             data = json.load(f)
 
         chat_src = f"assets/states/chat-{state_name}-{mode}.webp"
-        col_src = f"assets/chat-column-{mode}.svg" if show_walker else "assets/chat-column-none.svg"
+        if walker_mode == "celebrate":
+            col_src = f"assets/chat-column-celebrate-{mode}.svg"
+        elif walker_mode == "walk":
+            col_src = f"assets/chat-column-{mode}.svg"
+        else:
+            col_src = "assets/chat-column-none.svg"
 
         wp = data.setdefault("wallpapers", {})
-        cur_chat = (wp.get("chat") or {}).get("src")
-        cur_col = (wp.get("chatColumn") or {}).get("src")
-        if cur_chat == chat_src and cur_col == col_src:
+        if (wp.get("chat") or {}).get("src") == chat_src and (wp.get("chatColumn") or {}).get("src") == col_src:
             continue
 
         wp["chat"] = {"src": chat_src, "rendering": "auto", "opacity": 1}
@@ -73,21 +101,42 @@ def main() -> None:
 
     event = payload.get("hookEventName", "")
     try:
-        if event == "PreInvocation":
+        if event == "SessionStart":
+            save_turn_flag(False)
+            update_themes("idle", "walk")
+        elif event == "PreInvocation":
             if int(payload.get("invocationNum", 0)) == 0:
+                save_turn_flag(False)
                 mood = pick_pre_state(payload.get("lastUserInput", ""))
-                # Leave composer-top strolling and move to right-side active reaction/typing!
-                update_themes(mood, show_walker=False)
+                update_themes(mood, "none")
+        elif event == "PreToolUse":
+            tool_name = str((payload.get("toolCall") or {}).get("name", "")).lower()
+            if any(k in tool_name for k in WORK_TOOLS):
+                save_turn_flag(True)
+                update_themes("typing", "none")
+            elif any(k in tool_name for k in READ_TOOLS):
+                update_themes("focused", "none")
+            elif any(k in tool_name for k in EXCITE_TOOLS):
+                save_turn_flag(True)
+                update_themes("surprised", "none")
+        elif event == "PostToolUse":
+            err = str(payload.get("error", "") or "").strip()
+            if err:
+                update_themes("pout", "none")
         elif event == "Stop":
             reason = str(payload.get("terminationReason", ""))
             if reason == "ERROR":
-                update_themes("teary", show_walker=False)
+                update_themes("teary", "none")
+            elif reason == "USER_CANCELED":
+                update_themes("pout", "walk")
             else:
-                # Finished replying -> return smoothly to relaxed blinking right-side idle + dainty composer walker!
-                update_themes("idle", show_walker=True)
+                did_work = load_turn_flag()
+                save_turn_flag(False)
+                update_themes("idle", "celebrate" if did_work else "walk")
     except Exception:
         pass
 
+    # PreToolUse requires allow decision or empty {}; empty {} defaults to allow across all hooks
     print("{}")
 
 

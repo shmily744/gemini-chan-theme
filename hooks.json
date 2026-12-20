@@ -1,10 +1,41 @@
 {
   "hajimi-mood-react": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/react.py",
+        "timeout": 5
+      }
+    ],
     "PreInvocation": [
       {
         "type": "command",
         "command": "python3 ./hooks/react.py",
         "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/react.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/react.py",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "Stop": [
