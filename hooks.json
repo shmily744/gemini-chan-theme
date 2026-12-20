@@ -1,0 +1,18 @@
+{
+  "hajimi-mood-react": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/react.py",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/react.py",
+        "timeout": 5
+      }
+    ]
+  }
+}
