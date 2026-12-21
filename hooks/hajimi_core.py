@@ -450,6 +450,12 @@ def approx_text_px(text: str, font_px: float = 11.5) -> int:
     return int(round(units * font_px))
 
 
+def load_chibi_uri() -> str:
+    p = os.path.join(SPRITES_DIR, "walk_1.webp")
+    with open(p, "rb") as f:
+        return "data:image/webp;base64," + base64.b64encode(f.read()).decode("ascii")
+
+
 def load_walk_uris() -> list[str]:
     uris = []
     for i in (1, 2, 3, 4):
@@ -550,7 +556,7 @@ def render_live_col_svg(
     shop = "0.38" if is_dark else "0.16"
     show_pt = bool(cfg.get("periodic_hud", True))
     el_sym = xml_escape(el["sym"])
-    walk_uris = load_walk_uris()
+    chibi_uri = load_chibi_uri()
 
     def build_pill_inner(txt: str, star_col: str, side: str = "right") -> str:
         """Compact side-mounted speech pill beside the chibi at y=804..826 (just above the composer rim,
@@ -587,13 +593,8 @@ def render_live_col_svg(
         pill = build_pill_inner(caption, pstar, side="right")
         return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
   <style>
-    @keyframes calmBreathe {{ 0%, 100% {{ transform: translateY(0px); }} 50% {{ transform: translateY(-2.5px); }} }}
-    .calm-breathe {{ animation: calmBreathe 3.2s ease-in-out infinite; }}
-    @keyframes starPulse {{ 0%, 100% {{ opacity: 0.55; }} 50% {{ opacity: 1; }} }}
-    .st-dot {{ animation: starPulse 1.8s ease-in-out infinite; }}
     .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.0px; font-weight: 500; fill: {pfg}; }}
     .el-tag  {{ font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.2px; font-weight: 700; }}
-    @media (prefers-reduced-motion: reduce) {{ .calm-breathe, .st-dot {{ animation: none !important; }} }}
   </style>
   <defs>
     <path id="s4" d="M0,-4.2 C0.65,-1.0 1.0,-0.65 4.2,0 C1.0,0.65 0.65,1.0 0,4.2 C-0.65,1.0 -1.0,0.65 -4.2,0 C-1.0,-0.65 -0.65,-1.0 0,-4.2 Z"/>
@@ -601,9 +602,7 @@ def render_live_col_svg(
   <g transform="translate(600, 0)">
     <ellipse cx="0" cy="836" rx="22" ry="4" fill="{sh}" opacity="{shop}"/>
 {pill}
-    <g class="calm-breathe">
-      <image href="{walk_uris[0]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-    </g>
+    <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
   </g>
 </svg>'''
 
@@ -616,82 +615,24 @@ def render_live_col_svg(
         pomo_min = int(cfg.get("pomodoro_minutes", 45) or 0)
         focus_m = int((time.time() - float(st.get("session_start_ts", time.time()))) / 60.0)
         if pomo_min > 0 and focus_m >= pomo_min:
-            idle_list[2] = pers["pomodoro"].format(m=focus_m)
+            idle_list[0] = pers["pomodoro"].format(m=focus_m)
     if caption:
         idle_list[0] = caption
 
-    # cap1/cap2 appear when resting at x=380 (facing right -> pill on RIGHT);
-    # cap3/cap4 appear when resting at x=660 (facing left -> pill on LEFT).
-    pills_svg = [
-        f'    <g class="cap{idx}">\n{build_pill_inner(txt, pstar, side="right" if idx <= 2 else "left")}\n    </g>'
-        for idx, txt in enumerate(idle_list[:4], 1)
-    ]
-
+    # Zero-animation static idle SVG: completely avoids Chromium's 60Hz CPU SVGImage re-rasterization!
+    idle_pill = build_pill_inner(idle_list[0], pstar, side="right")
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
   <style>
-    @keyframes calmX {{
-      0%, 36%   {{ transform: translateX(380px); }}
-      47%, 86%  {{ transform: translateX(660px); }}
-      97%, 100% {{ transform: translateX(380px); }}
-    }}
-    .calm-x {{ transform: translateX(380px); animation: calmX 36s ease-in-out infinite; }}
-    @keyframes calmFace {{
-      0%, 46.9%   {{ transform: scaleX(1); }}
-      47.0%, 96.9% {{ transform: scaleX(-1); }}
-      97.0%, 100% {{ transform: scaleX(1); }}
-    }}
-    .calm-face {{ transform-box: view-box; transform-origin: 0px 836px; animation: calmFace 36s steps(1) infinite; }}
-    @keyframes calmBreathe {{ 0%, 100% {{ transform: translateY(0px); }} 50% {{ transform: translateY(-2.5px); }} }}
-    .calm-breathe {{ animation: calmBreathe 3.4s ease-in-out infinite; }}
-    @keyframes starPulse {{ 0%, 100% {{ opacity: 0.55; }} 50% {{ opacity: 1; }} }}
-    .st-dot {{ animation: starPulse 2.0s ease-in-out infinite; }}
-    @keyframes stillVis {{ 0%, 35.9%, 47.1%, 85.9%, 97.1%, 100% {{ opacity: 1; }} 36.0%, 47.0%, 86.0%, 97.0% {{ opacity: 0; }} }}
-    @keyframes walkVis  {{ 0%, 35.9%, 47.1%, 85.9%, 97.1%, 100% {{ opacity: 0; }} 36.0%, 47.0%, 86.0%, 97.0% {{ opacity: 1; }} }}
-    .still-g {{ opacity: 1; animation: stillVis 36s steps(1) infinite; }}
-    .walk-g  {{ opacity: 0; animation: walkVis 36s steps(1) infinite; }}
-    @keyframes wf1 {{ 0%, 24.9% {{ opacity: 1; }} 25%, 100% {{ opacity: 0; }} }}
-    @keyframes wf2 {{ 0%, 24.9% {{ opacity: 0; }} 25%, 49.9% {{ opacity: 1; }} 50%, 100% {{ opacity: 0; }} }}
-    @keyframes wf3 {{ 0%, 49.9% {{ opacity: 0; }} 50%, 74.9% {{ opacity: 1; }} 75%, 100% {{ opacity: 0; }} }}
-    @keyframes wf4 {{ 0%, 74.9% {{ opacity: 0; }} 75%, 100% {{ opacity: 1; }} }}
-    .w1 {{ opacity: 1; animation: wf1 0.68s steps(1) infinite; }}
-    .w2 {{ opacity: 0; animation: wf2 0.68s steps(1) infinite; }}
-    .w3 {{ opacity: 0; animation: wf3 0.68s steps(1) infinite; }}
-    .w4 {{ opacity: 0; animation: wf4 0.68s steps(1) infinite; }}
-    @keyframes cap1 {{ 0%, 2% {{ opacity: 0; }} 4%, 17% {{ opacity: 1; }} 19%, 100% {{ opacity: 0; }} }}
-    @keyframes cap2 {{ 0%, 19% {{ opacity: 0; }} 21%, 34% {{ opacity: 1; }} 36%, 100% {{ opacity: 0; }} }}
-    @keyframes cap3 {{ 0%, 48% {{ opacity: 0; }} 50%, 66% {{ opacity: 1; }} 68%, 100% {{ opacity: 0; }} }}
-    @keyframes cap4 {{ 0%, 68% {{ opacity: 0; }} 70%, 84% {{ opacity: 1; }} 86%, 100% {{ opacity: 0; }} }}
-    .cap1 {{ opacity: 0; animation: cap1 36s ease-in-out infinite; }}
-    .cap2 {{ opacity: 0; animation: cap2 36s ease-in-out infinite; }}
-    .cap3 {{ opacity: 0; animation: cap3 36s ease-in-out infinite; }}
-    .cap4 {{ opacity: 0; animation: cap4 36s ease-in-out infinite; }}
-    .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.2px; font-weight: 500; fill: {pfg}; }}
-    .el-tag  {{ font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.5px; font-weight: 700; }}
-    @media (prefers-reduced-motion: reduce) {{
-      .calm-x, .calm-face, .calm-breathe, .st-dot, .still-g, .walk-g, .w1, .w2, .w3, .w4, .cap1, .cap2, .cap3, .cap4 {{ animation: none !important; }}
-      .still-g, .cap1 {{ opacity: 1 !important; }}
-      .walk-g, .cap2, .cap3, .cap4 {{ opacity: 0 !important; }}
-    }}
+    .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.0px; font-weight: 500; fill: {pfg}; }}
+    .el-tag  {{ font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.2px; font-weight: 700; }}
   </style>
   <defs>
     <path id="s4" d="M0,-4.2 C0.65,-1.0 1.0,-0.65 4.2,0 C1.0,0.65 0.65,1.0 0,4.2 C-0.65,1.0 -1.0,0.65 -4.2,0 C-1.0,-0.65 -0.65,-1.0 0,-4.2 Z"/>
   </defs>
-  <g class="calm-x">
+  <g transform="translate(600, 0)">
     <ellipse cx="0" cy="836" rx="22" ry="4" fill="{sh}" opacity="{shop}"/>
-{chr(10).join(pills_svg)}
-    <g class="calm-breathe">
-      <g class="calm-face">
-        <g class="still-g">
-          <image href="{walk_uris[0]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-        </g>
-        <g class="walk-g">
-          <image class="w1" href="{walk_uris[0]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-          <image class="w2" href="{walk_uris[1]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-          <image class="w3" href="{walk_uris[2]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-          <image class="w4" href="{walk_uris[3]}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
-        </g>
-      </g>
-    </g>
+{idle_pill}
+    <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
   </g>
 </svg>'''
 
@@ -705,8 +646,32 @@ def apply_visual_state(
     cfg: dict[str, Any],
     use_static_idle: bool = False,
 ) -> None:
-    """Atomically write live dynamic composer SVGs (cache-busted via a/b slot) and sync both Dark and Light theme JSONs."""
+    """Atomically write live dynamic composer SVGs (cache-busted via a/b slot) and sync both Dark and Light theme JSONs.
+    Deduplicates identical states and throttles rapid active-tool bursts to keep Antigravity UI silky smooth."""
     is_idle = (right_state == "idle")
+    tod = resolve_time_bucket(cfg)
+    sig = f"{right_state}|{caption}|{dot_col}|{el.get('sym','')}|{tod}|{bool(cfg.get('periodic_hud', True))}|{cfg.get('personality','sweet')}|{use_static_idle}"
+    now = time.time()
+    last_sig = str(st.get("last_visual_sig", ""))
+    last_ts = float(st.get("last_visual_ts", 0.0) or 0.0)
+    if not use_static_idle:
+        if sig == last_sig:
+            return
+        # Avoid Antigravity theme-JSON hot-reload storms during active tool bursts:
+        # - Always allow immediate transitions to idle / error (pout, teary) / element changes.
+        # - While actively running, rate-limit non-critical updates to >= 5s (and skip pure caption churn
+        #   within the same state for >= 12s) so Electron doesn't re-apply the whole UI theme every second.
+        prev_el = str(st.get("last_visual_el", ""))
+        el_changed = (el.get("sym", "") != prev_el)
+        if not is_idle and not el_changed and right_state not in ("pout", "teary", "shy", "surprised"):
+            min_gap = 12.0 if right_state == str(st.get("last_right_state", "")) else 5.0
+            if (now - last_ts) < min_gap:
+                return
+    st["last_visual_sig"] = sig
+    st["last_right_state"] = right_state
+    st["last_visual_el"] = el.get("sym", "")
+    st["last_visual_ts"] = now
+
     slot = "b" if st.get("svg_slot") == "a" else "a"
     st["svg_slot"] = slot
     os.makedirs(COLS_DIR, exist_ok=True)
