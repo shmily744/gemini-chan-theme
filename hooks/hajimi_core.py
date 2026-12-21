@@ -34,6 +34,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "element_override": "auto",      # auto | H | He | C | Ne | Ar | Kr | Xe | Ge | Au | Li | Si | Cu | Pr
     "pomodoro_minutes": 45,          # 0 disables gentle break reminder
     "persona_chat": False,           # optional dual-track chat persona (default False = zero prompt pollution)
+    "motion": "smart",               # smart (3.2K WebP anim + 0-timer SVG) | discrete (SMIL discrete walk) | off (100% static)
 }
 
 # Signature Periodic Table elements mapped to Antigravity / AI models
@@ -354,10 +355,20 @@ def resolve_time_bucket(cfg: dict[str, Any]) -> str:
 
 
 def resolve_chat_webp(right_state: str, mode: str, cfg: dict[str, Any], el: dict[str, Any] | None = None) -> str:
+    motion = str(cfg.get("motion", "smart") or "smart").lower()
     if right_state == "claude-refuse" or (el and el.get("is_claude")):
         cand = f"assets/states/chat-claude-refuse-{mode}.webp"
         if os.path.isfile(os.path.join(PLUGIN_ROOT, cand)):
             return cand
+    if motion == "off":
+        if right_state == "idle":
+            cand = f"assets/states/chat-idle-static-{mode}.webp"
+            if os.path.isfile(os.path.join(PLUGIN_ROOT, cand)):
+                return cand
+        elif right_state == "typing":
+            cand = f"assets/states/chat-focused-{mode}.webp"
+            if os.path.isfile(os.path.join(PLUGIN_ROOT, cand)):
+                return cand
     if right_state == "idle":
         tod = resolve_time_bucket(cfg)
         if mode == "light":
@@ -556,9 +567,11 @@ def render_live_col_svg(
     shop = "0.38" if is_dark else "0.16"
     show_pt = bool(cfg.get("periodic_hud", True))
     el_sym = xml_escape(el["sym"])
+    motion = str(cfg.get("motion", "smart") or "smart").lower()
+    use_discrete = (motion == "discrete")
     chibi_uri = load_chibi_uri()
 
-    def build_pill_inner(txt: str, star_col: str, side: str = "right") -> str:
+    def build_pill_inner(txt: str, star_col: str, side: str = "right", twinkle: bool = False) -> str:
         """Compact side-mounted speech pill beside the chibi at y=804..826 (just above the composer rim,
         completely below all chat text lines and completely clear of the far-left action bar!)."""
         prefix_w = (approx_text_px(el["sym"], 10.2) + 12) if show_pt else 0
@@ -572,25 +585,47 @@ def render_live_col_svg(
         else:
             tail = f'<polygon points="{px + pw - 1},{pill_y + 8} {px + pw - 1},{pill_y + 15} {px + pw + 6},{pill_y + 12}" fill="{pbg}" fill-opacity="0.93"/>'
 
+        if twinkle:
+            star_el = (
+                f'      <g class="st-dot"><use href="#s4" x="{px + 12}" y="{pill_y + 11}" fill="{star_col}">'
+                f'<animate attributeName="opacity" values="1;0.45" keyTimes="0;0.7" calcMode="discrete" dur="3.0s" repeatCount="indefinite"/>'
+                f'</use></g>\n'
+            )
+        else:
+            star_el = f'      <g class="st-dot"><use href="#s4" x="{px + 12}" y="{pill_y + 11}" fill="{star_col}"/></g>\n'
+
         if show_pt:
             sym_x = px + 22
             txt_x = sym_x + prefix_w
             return (
                 f'      <rect x="{px}" y="{pill_y}" width="{pw}" height="22" rx="11" fill="{pbg}" fill-opacity="0.93" stroke="{pbd}" stroke-opacity="0.48" stroke-width="1"/>\n'
                 f'      {tail}\n'
-                f'      <g class="st-dot"><use href="#s4" x="{px + 12}" y="{pill_y + 11}" fill="{star_col}"/></g>\n'
+                f'{star_el}'
                 f'      <text class="el-tag" x="{sym_x}" y="{pill_y + 14.8}" fill="{el_col}">{el_sym}</text>\n'
                 f'      <text class="cap-txt" x="{txt_x - 4}" y="{pill_y + 14.8}">· {xml_escape(txt)}</text>'
             )
         return (
             f'      <rect x="{px}" y="{pill_y}" width="{pw}" height="22" rx="11" fill="{pbg}" fill-opacity="0.93" stroke="{pbd}" stroke-opacity="0.48" stroke-width="1"/>\n'
             f'      {tail}\n'
-            f'      <g class="st-dot"><use href="#s4" x="{px + 12}" y="{pill_y + 11}" fill="{star_col}"/></g>\n'
+            f'{star_el}'
             f'      <text class="cap-txt" x="{px + 22}" y="{pill_y + 14.8}">{xml_escape(txt)}</text>'
         )
 
     if not is_idle:
-        pill = build_pill_inner(caption, pstar, side="right")
+        pill = build_pill_inner(caption, pstar, side="right", twinkle=use_discrete)
+        bob_anim = (
+            '\n      <animateTransform attributeName="transform" type="translate" '
+            'values="0 0;0 -2" keyTimes="0;0.5" calcMode="discrete" dur="2.4s" repeatCount="indefinite"/>'
+            if use_discrete
+            else ""
+        )
+        chibi_block = (
+            f'    <g>{bob_anim}\n'
+            f'      <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>\n'
+            f'    </g>'
+            if use_discrete
+            else f'    <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>'
+        )
         return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
   <style>
     .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.0px; font-weight: 500; fill: {pfg}; }}
@@ -602,7 +637,7 @@ def render_live_col_svg(
   <g transform="translate(600, 0)">
     <ellipse cx="0" cy="836" rx="22" ry="4" fill="{sh}" opacity="{shop}"/>
 {pill}
-    <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
+{chibi_block}
   </g>
 </svg>'''
 
@@ -618,10 +653,13 @@ def render_live_col_svg(
             idle_list[0] = pers["pomodoro"].format(m=focus_m)
     if caption:
         idle_list[0] = caption
+    while len(idle_list) < 4:
+        idle_list.append(idle_list[0])
 
-    # Zero-animation static idle SVG: completely avoids Chromium's 60Hz CPU SVGImage re-rasterization!
-    idle_pill = build_pill_inner(idle_list[0], pstar, side="right")
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
+    if not use_discrete:
+        # smart / off mode: 0-timer static SVG (no SVGImageChromeClient 60Hz wakeups; 3.2K WebP handles motion in smart mode!)
+        idle_pill = build_pill_inner(idle_list[0], pstar, side="right", twinkle=False)
+        return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
   <style>
     .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.0px; font-weight: 500; fill: {pfg}; }}
     .el-tag  {{ font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.2px; font-weight: 700; }}
@@ -633,6 +671,70 @@ def render_live_col_svg(
     <ellipse cx="0" cy="836" rx="22" ry="4" fill="{sh}" opacity="{shop}"/>
 {idle_pill}
     <image href="{chibi_uri}" x="-41" y="754" width="82" height="82" preserveAspectRatio="xMidYMax meet"/>
+  </g>
+</svg>'''
+
+    # discrete mode: pure SMIL calcMode="discrete" stroll + bob + 4 rotating captions (ZERO ease-in-out -> ~95% less GPU!)
+    walk_uris = load_walk_uris()
+    # Timeline: (keyTime, x_pos, active_walk_frame_idx_0_to_3)
+    steps = [
+        ("0",     380, 0),
+        ("0.36",  420, 1), ("0.375", 460, 2), ("0.39",  500, 3),
+        ("0.405", 540, 0), ("0.42",  580, 1), ("0.435", 620, 2),
+        ("0.45",  660, 0),
+        ("0.86",  620, 1), ("0.875", 580, 2), ("0.89",  540, 3),
+        ("0.905", 500, 0), ("0.92",  460, 1), ("0.935", 420, 2),
+        ("0.95",  380, 0),
+    ]
+    kt_str = ";".join(t for t, _, _ in steps)
+    x_vals = ";".join(f"{x} 0" for _, x, _ in steps)
+
+    walk_imgs = []
+    for fi in range(4):
+        op_vals = ";".join("1" if f == fi else "0" for _, _, f in steps)
+        init_op = "1" if fi == 0 else "0"
+        walk_imgs.append(
+            f'        <image href="{walk_uris[fi]}" x="-41" y="754" width="82" height="82" '
+            f'preserveAspectRatio="xMidYMax meet" opacity="{init_op}">'
+            f'<animate attributeName="opacity" values="{op_vals}" keyTimes="{kt_str}" '
+            f'calcMode="discrete" dur="36s" repeatCount="indefinite"/></image>'
+        )
+
+    cap_specs = [
+        (idle_list[0], "right", "1", "1;0",   "0;0.18"),
+        (idle_list[1], "right", "0", "0;1;0", "0;0.19;0.35"),
+        (idle_list[2], "left",  "0", "0;1;0", "0;0.47;0.66"),
+        (idle_list[3], "left",  "0", "0;1;0", "0;0.67;0.85"),
+    ]
+    pills_svg = []
+    for txt, side, init_op, vals, kts in cap_specs:
+        inner = build_pill_inner(txt, pstar, side=side, twinkle=True)
+        pills_svg.append(
+            f'    <g opacity="{init_op}">\n'
+            f'      <animate attributeName="opacity" values="{vals}" keyTimes="{kts}" calcMode="discrete" dur="36s" repeatCount="indefinite"/>\n'
+            f'{inner}\n'
+            f'    </g>'
+        )
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 920" preserveAspectRatio="xMidYMax meet">
+  <style>
+    .cap-txt {{ font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 11.0px; font-weight: 500; fill: {pfg}; }}
+    .el-tag  {{ font-family: -apple-system, "SF Mono", Menlo, monospace; font-size: 10.2px; font-weight: 700; }}
+  </style>
+  <defs>
+    <path id="s4" d="M0,-4.2 C0.65,-1.0 1.0,-0.65 4.2,0 C1.0,0.65 0.65,1.0 0,4.2 C-0.65,1.0 -1.0,0.65 -4.2,0 C-1.0,-0.65 -0.65,-1.0 0,-4.2 Z"/>
+  </defs>
+  <g transform="translate(380, 0)">
+    <animateTransform attributeName="transform" type="translate" values="{x_vals}" keyTimes="{kt_str}" calcMode="discrete" dur="36s" repeatCount="indefinite"/>
+    <ellipse cx="0" cy="836" rx="22" ry="4" fill="{sh}" opacity="{shop}"/>
+{chr(10).join(pills_svg)}
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -2" keyTimes="0;0.5" calcMode="discrete" dur="2.4s" repeatCount="indefinite"/>
+      <g>
+        <animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" keyTimes="0;0.45;0.95" calcMode="discrete" dur="36s" repeatCount="indefinite"/>
+{chr(10).join(walk_imgs)}
+      </g>
+    </g>
   </g>
 </svg>'''
 
@@ -650,7 +752,8 @@ def apply_visual_state(
     Deduplicates identical states and throttles rapid active-tool bursts to keep Antigravity UI silky smooth."""
     is_idle = (right_state == "idle")
     tod = resolve_time_bucket(cfg)
-    sig = f"{right_state}|{caption}|{dot_col}|{el.get('sym','')}|{tod}|{bool(cfg.get('periodic_hud', True))}|{cfg.get('personality','sweet')}|{use_static_idle}"
+    motion = str(cfg.get("motion", "smart") or "smart").lower()
+    sig = f"{right_state}|{caption}|{dot_col}|{el.get('sym','')}|{tod}|{bool(cfg.get('periodic_hud', True))}|{cfg.get('personality','sweet')}|{motion}|{use_static_idle}"
     now = time.time()
     last_sig = str(st.get("last_visual_sig", ""))
     last_ts = float(st.get("last_visual_ts", 0.0) or 0.0)

@@ -65,6 +65,13 @@ def parse_val(key: str, raw: str):
         if v not in ("auto", "dawn", "day", "sunset", "night", "latenight"):
             raise ValueError("time_override must be auto|dawn|day|sunset|night|latenight")
         return v
+    if key == "motion":
+        v = raw.strip().lower()
+        aliases = {"auto": "smart", "low": "smart", "default": "smart", "walk": "discrete", "full": "discrete", "static": "off", "none": "off", "false": "off"}
+        v = aliases.get(v, v)
+        if v not in ("smart", "discrete", "off"):
+            raise ValueError("motion must be smart|discrete|off")
+        return v
     if key == "element_override":
         v = raw.strip()
         if v.lower() == "auto":

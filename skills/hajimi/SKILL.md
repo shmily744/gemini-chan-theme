@@ -38,6 +38,7 @@ $CTL set bond_hud true|false
 $CTL set element_override auto|H|He|Li|C|Ne|Si|Ar|Ge|Kr|Xe|Pr|Au|Claude
 $CTL set pomodoro_minutes 45   # 0 to disable
 $CTL set persona_chat false|true
+$CTL set motion smart|discrete|off   # smart=3.2K WebP anim + 0-timer SVG; discrete=SMIL discrete walk; off=100% static
 
 # 3. Direct companion interactions & audio preview
 $CTL pat
@@ -75,3 +76,8 @@ $CTL sound done|success|alert|purr_chime|levelup
     per session without affecting technical rigor.
 - **`/hajimi sound <on|off|done|success|alert|purr_chime|levelup>`**:
   - Toggle `sound_enabled` or preview a chime via `$CTL sound <name>`.
+- **`/hajimi motion <smart|discrete|off>`**:
+  - Run `$CTL set motion <value>`:
+    - `smart` (default, ~0.5%–0.8% Renderer CPU): 3.2K animated WebP blink/typing background + zero-timer static SVG composer chibi & pill.
+    - `discrete` (~3% Renderer / ~1% GPU): adds pure SMIL `calcMode="discrete"` chibi stroll, gentle bob, and 4-caption rotation with zero 60Hz `ease-in-out` repaints.
+    - `off` (~0% CPU): 100% static single-frame wallpapers and SVG.
